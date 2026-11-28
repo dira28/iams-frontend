@@ -1,8 +1,8 @@
 <script setup>
 import { ref, watch, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
-import Sidebar from '../components/layout/Sidebar.vue'
-import Navbar from '../components/layout/Navbar.vue'
+import Sidebar from './components/Sidebar.vue'
+import Navbar from './components/Navbar.vue'
 
 const route = useRoute()
 const sidebarOpen = ref(false)

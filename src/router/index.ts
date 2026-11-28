@@ -2,12 +2,12 @@
 import { defineAsyncComponent, defineComponent, h } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import MainLayout from '../layouts/MainLayout.vue'
-import InternLayout from '../layouts/InternLayout.vue'
+import InternLayout from '../views/intern/layouts/InternLayout.vue'
 import AuthLayout from '../layouts/AuthLayout.vue'
-import { useAuthStore } from '../stores/auth'
-import { useLayoutMode } from '../composables/useLayoutMode'
-import { usePermission } from '../composables/usePermission'
-import { ADMIN_ROLES, INTERN_ROLES, homeFor } from '../data/roles'
+import { useAuthStore } from '../views/auth/store/auth'
+import { useLayoutMode } from '../views/intern/composables/useLayoutMode'
+import { usePermission } from '../views/settings/composables/usePermission'
+import { ADMIN_ROLES, INTERN_ROLES, homeFor } from '../views/auth/data/roles'
 
 const modePage = (mobile, desktop) =>
   defineComponent({
@@ -24,13 +24,13 @@ const routes = [
     path: '/login',
     component: AuthLayout,
     children: [
-      { path: '', name: 'login', component: () => import('../pages/auth/LoginPage.vue'), meta: { title: 'Masuk' } },
+      { path: '', name: 'login', component: () => import('../views/auth/pages/LoginPage.vue'), meta: { title: 'Masuk' } },
     ],
   },
   {
     path: '/register',
     name: 'register',
-    component: () => import('../pages/auth/RegisterPage.vue'),
+    component: () => import('../views/auth/pages/RegisterPage.vue'),
     meta: { title: 'Daftar' },
   },
 
@@ -39,14 +39,14 @@ const routes = [
     component: MainLayout,
     meta: { roles: ADMIN_ROLES },
     children: [
-      { path: '', name: 'dashboard', component: () => import('../pages/dashboard/DashboardPage.vue'), meta: { title: 'Dashboard' } },
-      { path: 'attendance', name: 'attendance', component: () => import('../pages/attendance/AttendancePage.vue'), meta: { title: 'Absensi', menu: 'attendance' } },
-      { path: 'users', name: 'users', component: () => import('../pages/users/UserPage.vue'), meta: { title: 'Kelola User', menu: 'users' } },
-      { path: 'approval', name: 'approval', component: () => import('../pages/approval/ApprovalPage.vue'), meta: { title: 'Approval', menu: ['approval_device', 'approval_leave'] } },
-      { path: 'report', name: 'report', component: () => import('../pages/report/ReportPage.vue'), meta: { title: 'Report', menu: 'report' } },
-      { path: 'faq', name: 'faq', component: () => import('../pages/faq/FaqPage.vue'), meta: { title: 'FAQ', menu: 'faq' } },
-      { path: 'notifications', name: 'notifications', component: () => import('../pages/notification/NotificationPage.vue'), meta: { title: 'Notifikasi', menu: 'notification' } },
-      { path: 'settings', name: 'settings', component: () => import('../pages/settings/RolePermissionPage.vue'), meta: { title: 'Role & Permission', menu: 'settings' } },
+      { path: '', name: 'dashboard', component: () => import('../views/dashboard/pages/DashboardPage.vue'), meta: { title: 'Dashboard' } },
+      { path: 'attendance', name: 'attendance', component: () => import('../views/attendance/pages/AttendancePage.vue'), meta: { title: 'Absensi', menu: 'attendance' } },
+      { path: 'users', name: 'users', component: () => import('../views/users/pages/UserPage.vue'), meta: { title: 'Kelola User', menu: 'users' } },
+      { path: 'approval', name: 'approval', component: () => import('../views/approval/pages/ApprovalPage.vue'), meta: { title: 'Approval', menu: ['approval_device', 'approval_leave'] } },
+      { path: 'report', name: 'report', component: () => import('../views/report/pages/ReportPage.vue'), meta: { title: 'Report', menu: 'report' } },
+      { path: 'faq', name: 'faq', component: () => import('../views/faq/pages/FaqPage.vue'), meta: { title: 'FAQ', menu: 'faq' } },
+      { path: 'notifications', name: 'notifications', component: () => import('../views/notification/pages/NotificationPage.vue'), meta: { title: 'Notifikasi', menu: 'notification' } },
+      { path: 'settings', name: 'settings', component: () => import('../views/settings/pages/RolePermissionPage.vue'), meta: { title: 'Role & Permission', menu: 'settings' } },
     ],
   },
 
@@ -59,25 +59,25 @@ const routes = [
         path: '',
         name: 'me-home',
         meta: { title: 'Absen' },
-        component: modePage(() => import('../pages/intern/mobile/HomePage.vue'), () => import('../pages/intern/HomePage.vue')),
+        component: modePage(() => import('../views/intern/pages/mobile/HomePage.vue'), () => import('../views/intern/pages/HomePage.vue')),
       },
       {
         path: 'recap',
         name: 'me-recap',
         meta: { title: 'Rekap' },
-        component: modePage(() => import('../pages/intern/mobile/RecapPage.vue'), () => import('../pages/intern/HistoryPage.vue')),
+        component: modePage(() => import('../views/intern/pages/mobile/RecapPage.vue'), () => import('../views/intern/pages/HistoryPage.vue')),
       },
       {
         path: 'leave',
         name: 'me-leave',
         meta: { title: 'Izin' },
-        component: modePage(() => import('../pages/intern/mobile/LeavePage.vue'), () => import('../pages/intern/LeavePage.vue')),
+        component: modePage(() => import('../views/intern/pages/mobile/LeavePage.vue'), () => import('../views/intern/pages/LeavePage.vue')),
       },
       {
         path: 'profile',
         name: 'me-profile',
         meta: { title: 'Profil' },
-        component: modePage(() => import('../pages/intern/mobile/ProfilePage.vue'), () => import('../pages/intern/ProfilePage.vue')),
+        component: modePage(() => import('../views/intern/pages/mobile/ProfilePage.vue'), () => import('../views/intern/pages/ProfilePage.vue')),
       },
     ],
   },
