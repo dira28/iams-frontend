@@ -1,8 +1,8 @@
 export const userData = [
-  { id: 1, name: 'Admin IAMS', email: 'admin@iams.test', role: 'admin', status: 'Aktif' },
-  { id: 2, name: 'Andi Pratama', email: 'andi@iams.test', role: 'intern', status: 'Aktif' },
-  { id: 3, name: 'Siti Rahma', email: 'siti@iams.test', role: 'intern', status: 'Aktif' },
-  { id: 4, name: 'Budi Santoso', email: 'budi@iams.test', role: 'intern', status: 'Aktif' },
-  { id: 5, name: 'Dewi Lestari', email: 'dewi@iams.test', role: 'intern', status: 'Nonaktif' },
-  { id: 6, name: 'Rizky Maulana', email: 'rizky@iams.test', role: 'intern', status: 'Aktif' },
+  { id: 1, name: 'Super Admin', username: 'superadmin', role: 'SUPER_ADMIN', status: 'Aktif' },
+  { id: 2, name: 'Rina Hartati', username: 'hr', role: 'HR', status: 'Aktif' },
+  { id: 3, name: 'Dimas Prakoso', username: 'hrassistant', role: 'HR_ASSISTANT', status: 'Aktif' },
+  { id: 4, name: 'Andi Pratama', username: 'andi', role: 'INTERNSHIP', status: 'Aktif' },
+  { id: 5, name: 'Siti Rahma', username: 'siti', role: 'INTERNSHIP', status: 'Aktif' },
+  { id: 6, name: 'Budi Santoso', username: 'budi', role: 'INTERNSHIP', status: 'Nonaktif' },
 ]

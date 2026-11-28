@@ -1,0 +1,26 @@
+@layer components {
+  .m-card { @apply rounded-2xl bg-white shadow-card ring-1 ring-slate-100; }
+
+  .m-stage { @apply min-h-dvh bg-white; }
+  .m-shell {
+    @apply relative mx-auto flex h-dvh w-full max-w-xl flex-col overflow-hidden bg-slate-50 sm:border-x sm:border-slate-200;
+  }
+  .m-main { @apply min-h-0 flex-1 overflow-y-auto overscroll-contain; }
+
+  .bottom-nav {
+    @apply grid shrink-0 grid-cols-4 border-t border-slate-200/80 bg-white/90 px-2 pt-2 backdrop-blur;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .bottom-nav-item {
+    @apply flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium text-slate-400 transition;
+  }
+  .bottom-nav-icon { @apply flex h-8 w-14 items-center justify-center rounded-full transition; }
+  .bottom-nav-item-active { @apply text-brand-600; }
+  .bottom-nav-item-active .bottom-nav-icon { @apply bg-brand-50; }
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.92); opacity: 0.45; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+.pulse-ring { animation: pulse-ring 1.9s ease-out infinite; }

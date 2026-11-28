@@ -2,15 +2,18 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { LogOut } from 'lucide-vue-next'
-import { menusByRole } from '../../data/menuData'
+import { webMenus } from '../../data/menuData'
 import { useAuthStore } from '../../stores/auth'
+import { usePermission } from '../../composables/usePermission'
 
-defineProps({ open: Boolean })
+const props = defineProps({ open: Boolean, menus: Array })
 const emit = defineEmits(['close'])
 
 const auth = useAuthStore()
 const router = useRouter()
-const menus = computed(() => menusByRole[auth.user?.role] ?? [])
+const { canAny } = usePermission()
+
+const list = computed(() => props.menus ?? webMenus.filter((m) => !m.menu || canAny(m.menu)))
 
 function logout() {
   emit('close')
@@ -32,10 +35,9 @@ function logout() {
       <span class="text-lg font-bold text-slate-800">IAMS</span>
     </div>
 
-    <!-- overflow-y-auto: menu tetap bisa di-scroll di layar pendek (HP landscape) -->
     <nav class="flex-1 space-y-1 overflow-y-auto p-4">
       <RouterLink
-        v-for="menu in menus"
+        v-for="menu in list"
         :key="menu.to"
         :to="menu.to"
         class="nav-link"

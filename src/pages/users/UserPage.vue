@@ -7,16 +7,23 @@ import BaseButton from '../../components/ui/BaseButton.vue'
 import BaseInput from '../../components/ui/BaseInput.vue'
 import BaseModal from '../../components/ui/BaseModal.vue'
 import DataTable from '../../components/ui/DataTable.vue'
+import StatusBadge from '../../components/ui/StatusBadge.vue'
 import { userService } from '../../services/userService'
+import { roleLabels } from '../../data/roles'
 
 const columns = [
   { key: 'name', label: 'Nama' },
-  { key: 'email', label: 'Email' },
+  { key: 'username', label: 'Username' },
   { key: 'role', label: 'Role' },
   { key: 'status', label: 'Status' },
   { key: 'actions', label: 'Aksi' },
 ]
-const roleLabel = { admin: 'Admin', intern: 'Peserta Magang' }
+const roleBadge = {
+  SUPER_ADMIN: 'badge-danger',
+  HR: 'badge-info',
+  HR_ASSISTANT: 'badge-warning',
+  INTERNSHIP: 'badge-neutral',
+}
 
 const rows = ref([])
 const loading = ref(true)
@@ -30,14 +37,14 @@ const showDelete = ref(false)
 const deleteTarget = ref(null)
 const editingId = ref(null)
 
-const emptyForm = () => ({ name: '', email: '', role: 'intern', status: 'Aktif' })
+const emptyForm = () => ({ name: '', username: '', password: '', role: 'INTERNSHIP', status: 'Aktif' })
 const form = reactive(emptyForm())
-const errors = reactive({ name: '', email: '' })
+const errors = reactive({ name: '', username: '', password: '' })
 
 const filtered = computed(() => {
   const q = search.value.toLowerCase()
   return rows.value.filter((u) => {
-    const matchQ = u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+    const matchQ = u.name.toLowerCase().includes(q) || u.username.toLowerCase().includes(q)
     const matchRole = !roleFilter.value || u.role === roleFilter.value
     return matchQ && matchRole
   })
@@ -51,7 +58,8 @@ async function load() {
 
 function resetErrors() {
   errors.name = ''
-  errors.email = ''
+  errors.username = ''
+  errors.password = ''
 }
 
 function openCreate() {
@@ -63,22 +71,24 @@ function openCreate() {
 
 function openEdit(row) {
   editingId.value = row.id
-  Object.assign(form, { name: row.name, email: row.email, role: row.role, status: row.status })
+  Object.assign(form, { name: row.name, username: row.username, password: '', role: row.role, status: row.status })
   resetErrors()
   showForm.value = true
 }
 
 function validate() {
   errors.name = form.name.trim() ? '' : 'Nama wajib diisi'
-  errors.email = /\S+@\S+\.\S+/.test(form.email) ? '' : 'Format email tidak valid'
-  return !errors.name && !errors.email
+  errors.username = /^[a-z0-9._-]{3,}$/i.test(form.username) ? '' : 'Minimal 3 karakter, tanpa spasi'
+  errors.password = editingId.value || form.password.length >= 6 ? '' : 'Password minimal 6 karakter'
+  return !errors.name && !errors.username && !errors.password
 }
 
 async function save() {
   if (!validate()) return
   saving.value = true
-  if (editingId.value) await userService.update(editingId.value, { ...form })
-  else await userService.create({ ...form })
+  const { password, ...payload } = form // password tidak disimpan di data dummy
+  if (editingId.value) await userService.update(editingId.value, payload)
+  else await userService.create(payload)
   saving.value = false
   showForm.value = false
   await load()
@@ -99,7 +109,7 @@ onMounted(load)
 </script>
 
 <template>
-  <PageHeader title="Kelola User" subtitle="Atur akun admin dan peserta magang">
+  <PageHeader title="Kelola User" subtitle="Atur akun pengguna dan hak akses">
     <template #actions>
       <BaseButton class="w-full sm:w-auto" @click="openCreate">
         <Plus class="h-4 w-4" /> Tambah User
@@ -108,15 +118,14 @@ onMounted(load)
   </PageHeader>
 
   <BaseCard>
-    <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_200px]">
+    <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px]">
       <div class="relative">
         <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input v-model="search" class="input !pl-10" placeholder="Cari nama atau email..." />
+        <input v-model="search" class="input !pl-10" placeholder="Cari nama atau username..." />
       </div>
       <BaseInput v-model="roleFilter" as="select">
         <option value="">Semua role</option>
-        <option value="admin">Admin</option>
-        <option value="intern">Peserta Magang</option>
+        <option v-for="(label, key) in roleLabels" :key="key" :value="key">{{ label }}</option>
       </BaseInput>
     </div>
 
@@ -130,11 +139,9 @@ onMounted(load)
         </span>
       </template>
       <template #cell-role="{ value }">
-        <span class="badge" :class="value === 'admin' ? 'badge-info' : 'badge-neutral'">{{ roleLabel[value] }}</span>
+        <span class="badge" :class="roleBadge[value]">{{ roleLabels[value] }}</span>
       </template>
-      <template #cell-status="{ value }">
-        <span class="badge" :class="value === 'Aktif' ? 'badge-success' : 'badge-neutral'">{{ value }}</span>
-      </template>
+      <template #cell-status="{ value }"><StatusBadge :status="value" /></template>
       <template #cell-actions="{ row }">
         <span class="inline-flex gap-1">
           <BaseButton variant="ghost" size="sm" @click="openEdit(row)">
@@ -152,11 +159,18 @@ onMounted(load)
   <BaseModal v-model="showForm" :title="editingId ? 'Edit User' : 'Tambah User'">
     <div class="space-y-4">
       <BaseInput v-model="form.name" label="Nama" placeholder="Nama lengkap" :error="errors.name" />
-      <BaseInput v-model="form.email" label="Email" type="email" placeholder="nama@email.com" :error="errors.email" />
+      <BaseInput v-model="form.username" label="Username" placeholder="contoh: andi" :error="errors.username" />
+      <BaseInput
+        v-if="!editingId"
+        v-model="form.password"
+        label="Password"
+        type="password"
+        placeholder="Minimal 6 karakter"
+        :error="errors.password"
+      />
       <div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
         <BaseInput v-model="form.role" label="Role" as="select">
-          <option value="intern">Peserta Magang</option>
-          <option value="admin">Admin</option>
+          <option v-for="(label, key) in roleLabels" :key="key" :value="key">{{ label }}</option>
         </BaseInput>
         <BaseInput v-model="form.status" label="Status" as="select">
           <option>Aktif</option>

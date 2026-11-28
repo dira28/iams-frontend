@@ -8,6 +8,11 @@ const map = {
   Terlambat: 'badge-warning',
   Izin: 'badge-info',
   Alpha: 'badge-danger',
+  Menunggu: 'badge-warning',
+  Disetujui: 'badge-success',
+  Ditolak: 'badge-danger',
+  Aktif: 'badge-success',
+  Nonaktif: 'badge-neutral',
 }
 const cls = computed(() => map[props.status] ?? 'badge-neutral')
 </script>

@@ -9,6 +9,16 @@ export function formatDate(iso) {
   })
 }
 
+// '26 November 2026'
+export function formatDateLong(iso) {
+  if (!iso) return '-'
+  return new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
 // 'YYYY-MM-DD' sesuai zona waktu perangkat
 export function toISODate(d = new Date()) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`

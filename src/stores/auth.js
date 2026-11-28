@@ -1,12 +1,14 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { authService } from '../services/authService'
+import { roleLabels } from '../data/roles'
 
 const KEY = 'iams_user'
 
 function readUser() {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || 'null')
+    const u = JSON.parse(localStorage.getItem(KEY) || 'null')
+    return u && roleLabels[u.role] ? u : null // abaikan data lama dengan role yang sudah tidak ada
   } catch {
     return null
   }
@@ -16,8 +18,7 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref(readUser())
 
   const isLoggedIn = computed(() => !!user.value)
-  const isAdmin = computed(() => user.value?.role === 'admin')
-  const roleLabel = computed(() => (isAdmin.value ? 'Administrator' : 'Peserta Magang'))
+  const roleLabel = computed(() => roleLabels[user.value?.role] ?? '')
 
   async function login(payload) {
     user.value = await authService.login(payload)
@@ -30,5 +31,5 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem(KEY)
   }
 
-  return { user, isLoggedIn, isAdmin, roleLabel, login, logout }
+  return { user, isLoggedIn, roleLabel, login, logout }
 })

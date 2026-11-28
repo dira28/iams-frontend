@@ -21,6 +21,7 @@ const initial = computed(() => auth.user?.name?.charAt(0).toUpperCase() ?? '?')
     </div>
 
     <div class="flex items-center gap-3">
+      <slot name="actions" />
       <div class="hidden text-right sm:block">
         <p class="text-sm font-semibold text-slate-800">{{ auth.user?.name }}</p>
         <p class="text-xs text-slate-500">{{ auth.roleLabel }}</p>
