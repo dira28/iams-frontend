@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { Lock, Save, RotateCcw } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'

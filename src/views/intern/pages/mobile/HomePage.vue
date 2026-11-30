@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { PenLine } from 'lucide-vue-next'
 import InternHero from '../../components/InternHero.vue'

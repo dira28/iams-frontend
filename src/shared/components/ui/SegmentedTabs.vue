@@ -1,6 +1,7 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 // options: [{ value, label, badge? }]
-defineProps({ options: { type: Array, required: true } })
+defineProps({ options: { type: Array as PropType<any[]>, required: true } })
 const model = defineModel({ type: String, default: '' })
 </script>
 

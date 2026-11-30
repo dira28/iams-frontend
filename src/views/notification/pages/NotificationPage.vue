@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Send, BellRing } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'

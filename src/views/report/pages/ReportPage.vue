@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import { useToast } from '../../../shared/composables/useToast'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Eye, FileText, Clock, CheckCircle2, Check, X, FileSpreadsheet, RotateCcw } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'

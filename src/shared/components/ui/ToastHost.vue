@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { CheckCircle2, XCircle, Info, X } from 'lucide-vue-next'
 import { toasts, dismiss } from '../../composables/toastState'
 

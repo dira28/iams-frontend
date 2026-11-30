@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { Smartphone, Clock, ShieldAlert } from 'lucide-vue-next'
 import { useDevice } from '../composables/useDevice'

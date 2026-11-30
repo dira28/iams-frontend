@@ -25,7 +25,7 @@ const columns = [
 const monthLabel = (m) =>
   new Date(`${m}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
 
-function describeFilters({ search, month, status } = {}) {
+function describeFilters({ search, month, status }: { search?: string; month?: string; status?: string } = {}) {
   const active = [search && `Peserta: ${search}`, month && `Bulan: ${monthLabel(month)}`, status && `Status: ${status}`]
   return active.filter(Boolean).join('  |  ') || 'Semua data'
 }

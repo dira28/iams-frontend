@@ -1,10 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { Loader2 } from 'lucide-vue-next'
+import type { PropType } from 'vue'
 
 defineProps({
   variant: { type: String, default: 'primary' }, // primary | secondary | danger | ghost
   size: { type: String, default: 'md' },         // md | sm
-  type: { type: String, default: 'button' },
+  type: { type: String as PropType<'button' | 'submit' | 'reset'>, default: 'button' },
   loading: Boolean,
   block: Boolean,
 })

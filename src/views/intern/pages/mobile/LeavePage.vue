@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { Paperclip, Send } from 'lucide-vue-next'
 import InternHero from '../../components/InternHero.vue'

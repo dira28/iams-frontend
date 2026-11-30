@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import BaseSwitch from '../../../shared/components/ui/BaseSwitch.vue'
 
 defineProps({ title: String, description: String, disabled: Boolean })

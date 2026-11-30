@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { CheckCircle2 } from 'lucide-vue-next'
@@ -25,7 +25,7 @@ const form = reactive({
   confirm: '',
 })
 
-const errors = reactive({})
+const errors = reactive<Record<string, any>>({})
 const saving = ref(false)
 const done = ref(false)
 const serverError = ref('')

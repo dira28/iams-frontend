@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Camera, RefreshCw, Check, Loader2 } from 'lucide-vue-next'
 import BaseModal from './BaseModal.vue'

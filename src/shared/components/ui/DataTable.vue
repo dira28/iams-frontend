@@ -1,7 +1,8 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 defineProps({
-  columns: { type: Array, required: true }, // [{ key, label }]
-  rows: { type: Array, default: () => [] },
+  columns: { type: Array as PropType<any[]>, required: true }, // [{ key, label }]
+  rows: { type: Array as PropType<any[]>, default: () => [] },
   loading: Boolean,
   emptyText: { type: String, default: 'Belum ada data' },
 })

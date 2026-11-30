@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Paperclip, Send, Info } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'

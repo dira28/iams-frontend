@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { Smartphone, Monitor } from 'lucide-vue-next'
 import { useLayoutMode } from '../composables/useLayoutMode'
 

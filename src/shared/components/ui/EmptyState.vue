@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 defineProps({ loading: Boolean, text: { type: String, default: 'Tidak ada data' } })
 </script>
 

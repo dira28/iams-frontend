@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { MapPin, Loader2 } from 'lucide-vue-next'
 import { useLocation } from '../composables/useLocation'

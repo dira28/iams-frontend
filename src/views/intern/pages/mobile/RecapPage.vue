@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import InternHero from '../../components/InternHero.vue'
 import ReportView from '../../../report/components/ReportView.vue'

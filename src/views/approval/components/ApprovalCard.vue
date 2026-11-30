@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import StatusBadge from '../../../shared/components/ui/StatusBadge.vue'
 
 defineProps({ name: String, nim: String, status: String })

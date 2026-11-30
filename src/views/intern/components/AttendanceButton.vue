@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { LogIn, LogOut, Check, Loader2 } from 'lucide-vue-next'
 

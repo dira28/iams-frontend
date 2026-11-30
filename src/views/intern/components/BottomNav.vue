@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { internMenus } from '../../../shared/config/menuData'
 </script>
 

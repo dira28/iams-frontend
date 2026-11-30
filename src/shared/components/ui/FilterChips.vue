@@ -1,7 +1,8 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 // options: [{ value, label }]
-defineProps({ options: { type: Array, required: true } })
-const model = defineModel({ type: [String, Number], default: '' })
+defineProps({ options: { type: Array as PropType<any[]>, required: true } })
+const model = defineModel<string | number>({ default: '' })
 </script>
 
 <template>

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import BottomNav from '../components/BottomNav.vue'
 import LayoutSwitch from '../components/LayoutSwitch.vue'
 import DeviceNotice from '../../device/components/DeviceNotice.vue'

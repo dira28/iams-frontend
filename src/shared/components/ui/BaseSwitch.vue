@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 defineProps({ label: String, disabled: Boolean })
 const model = defineModel({ type: Boolean, default: false })
 </script>

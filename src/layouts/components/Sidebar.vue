@@ -1,12 +1,13 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
+import type { PropType } from 'vue'
 import { useRouter } from 'vue-router'
 import { LogOut } from 'lucide-vue-next'
 import { webMenus } from '../../shared/config/menuData'
 import { useAuthStore } from '../../views/auth/store/auth'
 import { usePermission } from '../../views/settings/composables/usePermission'
 
-const props = defineProps({ open: Boolean, menus: Array })
+const props = defineProps({ open: Boolean, menus: Array as PropType<any[]> })
 const emit = defineEmits(['close'])
 
 const auth = useAuthStore()

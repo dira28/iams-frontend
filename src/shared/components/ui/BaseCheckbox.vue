@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { Check } from 'lucide-vue-next'
 
 defineProps({ label: String, ariaLabel: String, disabled: Boolean })

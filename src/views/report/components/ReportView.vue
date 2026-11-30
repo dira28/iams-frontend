@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Copy, Check } from 'lucide-vue-next'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'

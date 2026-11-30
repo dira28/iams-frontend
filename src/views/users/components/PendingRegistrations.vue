@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { Check, X, GraduationCap, MapPin, Phone, CalendarDays } from 'lucide-vue-next'
 import BaseCard from '../../../shared/components/ui/BaseCard.vue'

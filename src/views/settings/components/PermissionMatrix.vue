@@ -1,11 +1,12 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 import { computed } from 'vue'
 import BaseCheckbox from '../../../shared/components/ui/BaseCheckbox.vue'
 import BaseSwitch from '../../../shared/components/ui/BaseSwitch.vue'
 import { permissionMenus, actionLabels } from '../data/permissions'
 
 defineProps({ disabled: Boolean })
-const menus = defineModel({ type: Array, required: true })
+const menus = defineModel({ type: Array as PropType<any[]>, required: true })
 
 const actions = Object.keys(actionLabels)
 const rows = computed(() =>

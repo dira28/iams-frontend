@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 import BaseModal from '../../../shared/components/ui/BaseModal.vue'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'

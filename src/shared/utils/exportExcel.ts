@@ -8,9 +8,9 @@ const THEME = {
 }
 
 const argb = (hex) => ({ argb: `FF${hex}` })
-const fill = (hex) => ({ type: 'pattern', pattern: 'solid', fgColor: argb(hex) })
+const fill = (hex: string): any => ({ type: 'pattern', pattern: 'solid', fgColor: argb(hex) })
 const line = { style: 'thin', color: argb(THEME.border) }
-const BORDER = { top: line, left: line, bottom: line, right: line }
+const BORDER: any = { top: line, left: line, bottom: line, right: line }
 
 function download(buffer, filename) {
   const blob = new Blob([buffer], {
@@ -39,7 +39,7 @@ export async function exportToExcel({ filename, sheetName = 'Data', title, subti
   const lastCol = columns.length
   columns.forEach((c, i) => (ws.getColumn(i + 1).width = c.width ?? 20))
 
-  const banner = (text, { height, font, background }) => {
+  const banner = (text: string, { height, font, background }: { height: number; font: any; background?: string }) => {
     const row = ws.addRow([text])
     ws.mergeCells(row.number, 1, row.number, lastCol)
     row.height = height

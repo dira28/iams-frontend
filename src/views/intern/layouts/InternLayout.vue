@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { useLayoutMode } from '../composables/useLayoutMode'
 import InternMobileLayout from './InternMobileLayout.vue'
 import InternDesktopLayout from './InternDesktopLayout.vue'

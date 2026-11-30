@@ -12,7 +12,7 @@ const internInfo = {
 }
 
 // Dummy accounts. Password for all: password
-const accounts = [
+const accounts: any[] = [
   { username: 'superadmin', password: 'password', name: 'Super Admin', role: 'SUPER_ADMIN', status: 'Disetujui' },
   { username: 'hr', password: 'password', name: 'Rina Hartati', role: 'HR', status: 'Disetujui' },
   { username: 'hrassistant', password: 'password', name: 'Dimas Prakoso', role: 'HR_ASSISTANT', status: 'Disetujui' },
@@ -66,7 +66,7 @@ export const authService = {
     })
   },
 
-  listAccounts({ role, status } = {}) {
+  listAccounts({ role, status }: { role?: string; status?: string } = {}) {
     return accounts.filter((a) => (!role || a.role === role) && (!status || a.status === status)).map(toPublic)
   },
 

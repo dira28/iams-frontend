@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { Eye } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'

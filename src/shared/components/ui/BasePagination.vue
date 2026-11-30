@@ -1,10 +1,11 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 import { computed } from 'vue'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 
 const props = defineProps({
   total: { type: Number, required: true },
-  options: { type: Array, default: () => [5, 10, 15, 20, 50, 100] },
+  options: { type: Array as PropType<any[]>, default: () => [5, 10, 15, 20, 50, 100] },
 })
 const page = defineModel('page', { type: Number, default: 1 })
 const pageSize = defineModel('pageSize', { type: Number, default: 10 })

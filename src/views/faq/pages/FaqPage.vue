@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ArrowUp, ArrowDown, Pencil, Trash2, Plus } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'
@@ -94,7 +94,7 @@ onMounted(load)
       >
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div class="min-w-0 flex-1">
-            <p class="text-xs font-semibold text-slate-400">#{{ start + i + 1 }}</p>
+            <p class="text-xs font-semibold text-slate-400">#{{ Number(start) + Number(i) + 1 }}</p>
             <p class="mt-0.5 font-semibold text-slate-800">{{ f.question }}</p>
             <p class="mt-2 text-sm text-slate-600">{{ f.answer }}</p>
           </div>

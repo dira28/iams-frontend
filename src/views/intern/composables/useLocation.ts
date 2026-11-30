@@ -31,7 +31,7 @@ async function refresh() {
   locating.value = true
   error.value = ''
   try {
-    const pos = mockPosition() ?? (await getCurrentPosition())
+    const pos: any = mockPosition() ?? (await getCurrentPosition())
     const distance = distanceMeters(OFFICE, pos)
     result.value = { ...pos, distance, inside: distance <= OFFICE.radius }
     return true

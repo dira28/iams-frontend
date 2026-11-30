@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { PenLine, LogIn, LogOut, UserCheck, Clock, FileText, UserX } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'

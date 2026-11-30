@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { watch, onMounted, onBeforeUnmount } from 'vue'
 import { X } from 'lucide-vue-next'
 
