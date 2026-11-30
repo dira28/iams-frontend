@@ -2,11 +2,18 @@
 import { Check } from 'lucide-vue-next'
 import { leaveTypes } from '../data/leaveTypes'
 
+defineProps({ columns: { type: [Number, String], default: 3 } })
 const model = defineModel({ type: String, default: '' })
+
+const GRID = {
+  2: 'grid-cols-2',
+  3: 'grid-cols-2 sm:grid-cols-3',
+  wide: 'grid-cols-2 xl:grid-cols-3',
+}
 </script>
 
 <template>
-  <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Jenis izin">
+  <div class="grid gap-2.5" :class="GRID[columns]" role="radiogroup" aria-label="Jenis izin">
     <button
       v-for="t in leaveTypes"
       :key="t.value"

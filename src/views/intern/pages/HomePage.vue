@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { LogIn, LogOut, MapPin, PenLine, UserCheck, Clock, FileText, UserX } from 'lucide-vue-next'
+import { MapPin, PenLine, LogIn, LogOut, UserCheck, Clock, FileText, UserX } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'
 import BaseCard from '../../../shared/components/ui/BaseCard.vue'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
@@ -9,14 +9,29 @@ import DataTable from '../../../shared/components/ui/DataTable.vue'
 import StatusBadge from '../../../shared/components/ui/StatusBadge.vue'
 import ReportView from '../../report/components/ReportView.vue'
 import ReportModal from '../components/ReportModal.vue'
+import AttendanceButton from '../components/AttendanceButton.vue'
+import AttendanceSteps from '../components/AttendanceSteps.vue'
+import TimeTile from '../components/TimeTile.vue'
 import { useAuthStore } from '../../auth/store/auth'
 import { useAttendance } from '../composables/useAttendance'
 import { useNow } from '../composables/useNow'
 import { formatDate, formatClock, toISODate } from '../../../shared/utils/format'
 
+const STATUS_INFO = {
+  in: { text: 'Belum absen', cls: 'badge-neutral' },
+  out: { text: 'Sedang bekerja', cls: 'badge-info' },
+  done: { text: 'Selesai hari ini', cls: 'badge-success' },
+}
+const COLUMNS = [
+  { key: 'date', label: 'Tanggal' },
+  { key: 'checkIn', label: 'Masuk' },
+  { key: 'checkOut', label: 'Pulang' },
+  { key: 'status', label: 'Status' },
+]
+
 const auth = useAuthStore()
 const now = useNow()
-const { today, report, history, loading, errorMsg, cooldown, stage, checkedOut, duration, locked, load, submit } = useAttendance()
+const { today, report, history, loading, errorMsg, cooldown, stage, checkedOut, locked, load, submit } = useAttendance()
 
 const showReport = ref(false)
 
@@ -25,28 +40,13 @@ const dateLabel = computed(() =>
   now.value.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
 )
 
-const statusInfo = {
-  in: { text: 'Belum absen', cls: 'badge-neutral' },
-  out: { text: 'Sedang bekerja', cls: 'badge-info' },
-  done: { text: 'Selesai hari ini', cls: 'badge-success' },
-}
-
 const month = computed(() => toISODate().slice(0, 7))
-const count = (s) => history.value.filter((r) => r.date.startsWith(month.value) && r.status === s).length
+const count = (status) => history.value.filter((r) => r.date.startsWith(month.value) && r.status === status).length
 const recent = computed(() => history.value.slice(0, 5))
-
-const columns = [
-  { key: 'date', label: 'Tanggal' },
-  { key: 'checkIn', label: 'Masuk' },
-  { key: 'checkOut', label: 'Pulang' },
-  { key: 'status', label: 'Status' },
-]
 
 async function onAction() {
   if ((await submit()) === 'need-report') showReport.value = true
 }
-
-const label = (which, text) => (cooldown.value > 0 && stage.value === which ? `Tunggu ${cooldown.value}s` : text)
 </script>
 
 <template>
@@ -61,39 +61,25 @@ const label = (which, text) => (cooldown.value > 0 && stage.value === which ? `T
   <div class="grid gap-6 xl:grid-cols-3">
     <div class="space-y-6 xl:col-span-2">
       <BaseCard title="Absensi Hari Ini">
-        <div class="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div class="flex-1">
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+          <div class="flex flex-col gap-6">
             <div class="flex flex-wrap items-center gap-3">
-              <span class="badge" :class="statusInfo[stage].cls">{{ statusInfo[stage].text }}</span>
-              <span class="inline-flex items-center gap-1.5 text-sm text-slate-500">
-                <MapPin class="h-4 w-4 text-emerald-600" /> Kantor Pusat - Salatiga, dalam radius 50 m
+              <span class="badge" :class="STATUS_INFO[stage].cls">{{ STATUS_INFO[stage].text }}</span>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+                <MapPin class="h-3.5 w-3.5" /> Kantor Pusat - Salatiga, radius 50 m
               </span>
             </div>
 
-            <div class="mt-5 grid grid-cols-3 gap-3">
-              <div class="rounded-xl bg-slate-50 p-4">
-                <p class="text-xs text-slate-500">Jam masuk</p>
-                <p class="mt-1 text-xl font-bold tabular-nums text-slate-800">{{ today?.checkIn ?? '-' }}</p>
-              </div>
-              <div class="rounded-xl bg-slate-50 p-4">
-                <p class="text-xs text-slate-500">Jam pulang</p>
-                <p class="mt-1 text-xl font-bold tabular-nums text-slate-800">{{ checkedOut ? today.checkOut : '-' }}</p>
-              </div>
-              <div class="rounded-xl bg-slate-50 p-4">
-                <p class="text-xs text-slate-500">Durasi</p>
-                <p class="mt-1 text-xl font-bold text-slate-800">{{ duration }}</p>
-              </div>
+            <div class="grid gap-3 min-[480px]:grid-cols-2">
+              <TimeTile label="Jam masuk" :value="today?.checkIn ?? '-'" :icon="LogIn" tone="bg-brand-50 text-brand-600" />
+              <TimeTile label="Jam pulang" :value="checkedOut ? today.checkOut : '-'" :icon="LogOut" tone="bg-rose-50 text-rose-500" />
             </div>
+
+            <AttendanceSteps class="border-t border-slate-100 pt-5" :stage="stage" :has-report="!!report" />
           </div>
 
-          <div class="flex w-full flex-col gap-3 md:w-52">
-            <button class="btn btn-primary !min-h-12 w-full !text-base" :disabled="stage !== 'in' || locked" @click="onAction">
-              <LogIn class="h-5 w-5" /> {{ label('in', 'Absen Masuk') }}
-            </button>
-            <button class="btn btn-danger !min-h-12 w-full !text-base" :disabled="stage !== 'out' || locked" @click="onAction">
-              <LogOut class="h-5 w-5" /> {{ label('out', 'Absen Pulang') }}
-            </button>
-            <p v-if="cooldown > 0" class="text-center text-xs text-slate-400">Tombol aktif lagi dalam {{ cooldown }} detik</p>
+          <div class="flex items-center justify-center rounded-2xl bg-gradient-to-br from-brand-50 via-white to-sky-50 p-6 ring-1 ring-slate-100">
+            <AttendanceButton size="lg" :stage="stage" :cooldown="cooldown" :disabled="locked" @press="onAction" />
           </div>
         </div>
 
@@ -116,7 +102,7 @@ const label = (which, text) => (cooldown.value > 0 && stage.value === which ? `T
       </div>
 
       <BaseCard title="Riwayat Terbaru">
-        <DataTable :columns="columns" :rows="recent" :loading="loading">
+        <DataTable :columns="COLUMNS" :rows="recent" :loading="loading">
           <template #cell-date="{ value }">{{ formatDate(value) }}</template>
           <template #cell-status="{ value }"><StatusBadge :status="value" /></template>
         </DataTable>
