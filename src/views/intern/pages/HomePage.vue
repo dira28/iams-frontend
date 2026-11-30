@@ -1,20 +1,24 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { MapPin, PenLine, LogIn, LogOut, UserCheck, Clock, FileText, UserX } from 'lucide-vue-next'
+import { PenLine, LogIn, LogOut, UserCheck, Clock, FileText, UserX } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'
 import BaseCard from '../../../shared/components/ui/BaseCard.vue'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
 import StatCard from '../../../shared/components/ui/StatCard.vue'
 import DataTable from '../../../shared/components/ui/DataTable.vue'
 import StatusBadge from '../../../shared/components/ui/StatusBadge.vue'
+import CameraCaptureModal from '../../../shared/components/ui/CameraCaptureModal.vue'
 import ReportView from '../../report/components/ReportView.vue'
 import ReportModal from '../components/ReportModal.vue'
 import AttendanceButton from '../components/AttendanceButton.vue'
 import AttendanceSteps from '../components/AttendanceSteps.vue'
+import LocationStatus from '../components/LocationStatus.vue'
 import TimeTile from '../components/TimeTile.vue'
 import { useAuthStore } from '../../auth/store/auth'
 import { useAttendance } from '../composables/useAttendance'
 import { useNow } from '../composables/useNow'
+import { OFFICE } from '../config/office'
+import { buildStamp, evidenceNote } from '../utils/evidence'
 import { formatDate, formatClock, toISODate } from '../../../shared/utils/format'
 
 const STATUS_INFO = {
@@ -31,13 +35,19 @@ const COLUMNS = [
 
 const auth = useAuthStore()
 const now = useNow()
-const { today, report, history, loading, errorMsg, cooldown, stage, checkedOut, locked, load, submit } = useAttendance()
+const { today, report, history, loading, errorMsg, cooldown, locating, location, stage, checkedOut, locked, load, submit } =
+  useAttendance()
 
 const showReport = ref(false)
+const showCamera = ref(false)
 
 const firstName = computed(() => auth.user?.name?.split(' ')[0] ?? '')
 const dateLabel = computed(() =>
   now.value.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+)
+const cameraTitle = computed(() => (stage.value === 'out' ? 'Foto bukti absen pulang' : 'Foto bukti absen masuk'))
+const cameraHint = computed(
+  () => `Kamu di luar radius ${OFFICE.radius} m (${location.value?.distance} m dari kantor). Ambil foto langsung sebagai bukti absen.`,
 )
 
 const month = computed(() => toISODate().slice(0, 7))
@@ -45,8 +55,12 @@ const count = (status) => history.value.filter((r) => r.date.startsWith(month.va
 const recent = computed(() => history.value.slice(0, 5))
 
 async function onAction() {
-  if ((await submit()) === 'need-report') showReport.value = true
+  const result = await submit()
+  if (result === 'need-report') showReport.value = true
+  if (result === 'need-photo') showCamera.value = true
 }
+
+const onPhoto = (photo) => submit(photo)
 </script>
 
 <template>
@@ -65,21 +79,40 @@ async function onAction() {
           <div class="flex flex-col gap-6">
             <div class="flex flex-wrap items-center gap-3">
               <span class="badge" :class="STATUS_INFO[stage].cls">{{ STATUS_INFO[stage].text }}</span>
-              <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
-                <MapPin class="h-3.5 w-3.5" /> Kantor Pusat - Salatiga, radius 50 m
-              </span>
+              <LocationStatus />
             </div>
 
             <div class="grid gap-3 min-[480px]:grid-cols-2">
-              <TimeTile label="Jam masuk" :value="today?.checkIn ?? '-'" :icon="LogIn" tone="bg-brand-50 text-brand-600" />
-              <TimeTile label="Jam pulang" :value="checkedOut ? today.checkOut : '-'" :icon="LogOut" tone="bg-rose-50 text-rose-500" />
+              <TimeTile
+                label="Jam masuk"
+                :value="today?.checkIn ?? '-'"
+                :icon="LogIn"
+                tone="bg-brand-50 text-brand-600"
+                :note="evidenceNote(today?.checkInEvidence)"
+                :photo="today?.checkInEvidence?.photo"
+              />
+              <TimeTile
+                label="Jam pulang"
+                :value="checkedOut ? today.checkOut : '-'"
+                :icon="LogOut"
+                tone="bg-rose-50 text-rose-500"
+                :note="evidenceNote(today?.checkOutEvidence)"
+                :photo="today?.checkOutEvidence?.photo"
+              />
             </div>
 
             <AttendanceSteps class="border-t border-slate-100 pt-5" :stage="stage" :has-report="!!report" />
           </div>
 
           <div class="flex items-center justify-center rounded-2xl bg-gradient-to-br from-brand-50 via-white to-sky-50 p-6 ring-1 ring-slate-100">
-            <AttendanceButton size="lg" :stage="stage" :cooldown="cooldown" :disabled="locked" @press="onAction" />
+            <AttendanceButton
+              size="lg"
+              :stage="stage"
+              :cooldown="cooldown"
+              :disabled="locked"
+              :busy-text="locating ? 'Mencari lokasi' : ''"
+              @press="onAction"
+            />
           </div>
         </div>
 
@@ -102,7 +135,7 @@ async function onAction() {
       </div>
 
       <BaseCard title="Riwayat Terbaru">
-        <DataTable :columns="COLUMNS" :rows="recent" :loading="loading">
+        <DataTable :columns="COLUMNS" :rows="recent" :loading="loading" empty-text="Belum ada riwayat absensi">
           <template #cell-date="{ value }">{{ formatDate(value) }}</template>
           <template #cell-status="{ value }"><StatusBadge :status="value" /></template>
         </DataTable>
@@ -139,4 +172,11 @@ async function onAction() {
   </div>
 
   <ReportModal v-model="showReport" :existing="report" @saved="load" />
+  <CameraCaptureModal
+    v-model="showCamera"
+    :title="cameraTitle"
+    :hint="cameraHint"
+    :stamp="() => buildStamp(auth.user, location)"
+    @capture="onPhoto"
+  />
 </template>

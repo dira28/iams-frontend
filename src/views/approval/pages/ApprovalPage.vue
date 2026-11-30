@@ -9,17 +9,21 @@ import ReasonModal from '../../../shared/components/ui/ReasonModal.vue'
 import BasePagination from '../../../shared/components/ui/BasePagination.vue'
 import ApprovalCard from '../components/ApprovalCard.vue'
 import LeaveTypeBadge from '../../leave/components/LeaveTypeBadge.vue'
-import { approvalService } from '../services/approvalService'
+import { deviceService } from '../../device/services/deviceService'
+import { leaveService } from '../../leave/services/leaveService'
 import { usePermission } from '../../settings/composables/usePermission'
 import { usePagination } from '../../../shared/composables/usePagination'
+import { useToast } from '../../../shared/composables/useToast'
 import { formatDate } from '../../../shared/utils/format'
 import { formatDateTime } from '../../../shared/utils/datetime'
 
 const MENU = { device: 'approval_device', leave: 'approval_leave' }
-const SETTERS = { device: approvalService.setDeviceStatus, leave: approvalService.setLeaveStatus }
+const SUBJECT = { device: 'Device', leave: 'Izin' }
+const SETTERS = { device: deviceService.setStatus, leave: leaveService.setStatus }
 const STATUS_OPTIONS = ['Menunggu', 'Disetujui', 'Ditolak', 'Semua'].map((v) => ({ value: v, label: v }))
 
 const { can } = usePermission()
+const toast = useToast()
 
 const devices = ref([])
 const leaves = ref([])
@@ -56,7 +60,7 @@ const period = (l) =>
   l.endDate === l.startDate ? formatDate(l.startDate) : `${formatDate(l.startDate)} - ${formatDate(l.endDate)}`
 
 async function load() {
-  ;[devices.value, leaves.value] = await Promise.all([approvalService.getDevices(), approvalService.getLeaves()])
+  ;[devices.value, leaves.value] = await Promise.all([deviceService.getAll(), leaveService.getRequests()])
   loading.value = false
 }
 
@@ -65,6 +69,7 @@ async function decide(item, nextStatus, reason = '') {
   await SETTERS[tab.value](item.id, nextStatus, reason)
   await load()
   busy.value = false
+  toast.decision(nextStatus === 'Disetujui', `${SUBJECT[tab.value]} ${item.name}`)
 }
 
 function askReject(item) {

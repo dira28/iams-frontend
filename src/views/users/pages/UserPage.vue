@@ -8,6 +8,7 @@ import BaseInput from '../../../shared/components/ui/BaseInput.vue'
 import BaseModal from '../../../shared/components/ui/BaseModal.vue'
 import DataTable from '../../../shared/components/ui/DataTable.vue'
 import StatusBadge from '../../../shared/components/ui/StatusBadge.vue'
+import PendingRegistrations from '../components/PendingRegistrations.vue'
 import { userService } from '../services/userService'
 import { roleLabels } from '../../auth/data/roles'
 
@@ -116,6 +117,8 @@ onMounted(load)
       </BaseButton>
     </template>
   </PageHeader>
+
+  <PendingRegistrations />
 
   <BaseCard>
     <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px]">

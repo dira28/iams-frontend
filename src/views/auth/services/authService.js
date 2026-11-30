@@ -1,5 +1,7 @@
 import { simulate } from '../../../shared/services/api'
 
+const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString()
+
 const internInfo = {
   position: 'Frontend Developer',
   school: 'SMK Wikrama 1',
@@ -15,9 +17,11 @@ const accounts = [
   { username: 'hr', password: 'password', name: 'Rina Hartati', role: 'HR', status: 'Disetujui' },
   { username: 'hrassistant', password: 'password', name: 'Dimas Prakoso', role: 'HR_ASSISTANT', status: 'Disetujui' },
   { username: 'andi', nim: '220123456', password: 'password', name: 'Andi Pratama', role: 'INTERNSHIP', status: 'Disetujui', ...internInfo },
-  { username: 'budi', nim: '220123457', password: 'password', name: 'Budi Santoso', role: 'INTERNSHIP', status: 'Menunggu', ...internInfo },
-  { username: 'tomi', nim: '220123458', password: 'password', name: 'Tomi Wijaya', role: 'INTERNSHIP', status: 'Ditolak', ...internInfo },
+  { username: 'budi', nim: '220123457', password: 'password', name: 'Budi Santoso', role: 'INTERNSHIP', status: 'Menunggu', phone: '081234567890', registeredAt: ago(5), ...internInfo },
+  { username: 'tomi', nim: '220123458', password: 'password', name: 'Tomi Wijaya', role: 'INTERNSHIP', status: 'Ditolak', rejectReason: 'Data NIM tidak sesuai', ...internInfo },
 ]
+
+const toPublic = ({ password: _password, ...account }) => account
 
 export const authService = {
   async login({ username, password }) {
@@ -29,10 +33,10 @@ export const authService = {
     if (!acc || acc.password !== password) throw new Error('Username/NIM atau password salah')
     if (acc.status === 'Menunggu')
       throw new Error('Akun masih menunggu persetujuan admin. Silakan tunggu atau hubungi admin.')
-    if (acc.status === 'Ditolak') throw new Error('Akun tidak disetujui. Silakan hubungi admin.')
+    if (acc.status === 'Ditolak')
+      throw new Error(`Akun tidak disetujui${acc.rejectReason ? `: ${acc.rejectReason}` : ''}. Silakan hubungi admin.`)
 
-    const { password: _pw, ...user } = acc
-    return user
+    return toPublic(acc)
   },
 
   async register(data) {
@@ -58,6 +62,18 @@ export const authService = {
       phone: data.phone.trim(),
       address: data.address.trim(),
       period: data.period,
+      registeredAt: new Date().toISOString(),
     })
+  },
+
+  listAccounts({ role, status } = {}) {
+    return accounts.filter((a) => (!role || a.role === role) && (!status || a.status === status)).map(toPublic)
+  },
+
+  setAccountStatus(username, status, reason = '') {
+    const acc = accounts.find((a) => a.username === username)
+    if (!acc) throw new Error('Akun tidak ditemukan')
+    Object.assign(acc, { status, rejectReason: status === 'Ditolak' ? reason : '' })
+    return toPublic(acc)
   },
 }

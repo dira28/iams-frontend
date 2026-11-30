@@ -1,16 +1,20 @@
 import { simulate } from '../../../shared/services/api'
 import { toISODate, formatTime } from '../../../shared/utils/format'
 import { DEFAULT_ENVIRONMENT } from '../../report/utils/report'
+import { useAuthStore } from '../../auth/store/auth'
 
-const pattern = ['Hadir', 'Hadir', 'Terlambat', 'Hadir', 'Izin', 'Hadir', 'Hadir', 'Alpha', 'Hadir']
-const activitySets = [
+const DEMO_NIM = '220123456' // only the demo account starts with history
+const MIN_INTERVAL = 5000 // minimum gap between attendance actions
+
+const PATTERN = ['Hadir', 'Hadir', 'Terlambat', 'Hadir', 'Izin', 'Hadir', 'Hadir', 'Alpha', 'Hadir']
+const ACTIVITY_SETS = [
   ['Membuat desain UI halaman login', 'Mengecek tampilan responsive di HP'],
   ['Fix bug pada menu laporan', 'Update dokumentasi project'],
   ['Meeting dengan mentor', 'Membuat komponen tabel dan filter'],
   ['Mempelajari fitur baru', 'Membuat data dummy untuk halaman rekap'],
 ]
 
-// Riwayat dummy: 25 hari kerja sebelum hari ini (beserta laporannya)
+// 25 working days before today, with their reports
 function seed() {
   const rows = []
   const reps = []
@@ -19,7 +23,7 @@ function seed() {
   while (rows.length < 25) {
     d.setDate(d.getDate() - 1)
     if (d.getDay() === 0 || d.getDay() === 6) continue
-    const status = pattern[i % pattern.length]
+    const status = PATTERN[i % PATTERN.length]
     const off = status === 'Izin' || status === 'Alpha'
     const date = toISODate(d)
     rows.push({
@@ -30,7 +34,7 @@ function seed() {
       status,
     })
     if (!off) {
-      const activities = activitySets[i % activitySets.length]
+      const activities = ACTIVITY_SETS[i % ACTIVITY_SETS.length]
       reps.push({
         id: i + 1,
         date,
@@ -47,45 +51,52 @@ function seed() {
   return { rows, reps }
 }
 
-const seeded = seed()
-let db = seeded.rows
-let reports = seeded.reps
+const stores = new Map()
 
-const todayRow = () => db.find((r) => r.date === toISODate()) ?? null
-const todayReport = () => reports.find((r) => r.date === toISODate()) ?? null
+function mine() {
+  const nim = useAuthStore().user?.nim ?? 'guest'
+  if (!stores.has(nim)) {
+    const { rows, reps } = nim === DEMO_NIM ? seed() : { rows: [], reps: [] }
+    stores.set(nim, { db: rows, reports: reps, lastAction: 0 })
+  }
+  return stores.get(nim)
+}
 
-// Jeda minimal antar aksi absen (anti klik ganda)
-const MIN_INTERVAL = 5000
-let lastAction = 0
-function guardInterval() {
-  const wait = Math.ceil((MIN_INTERVAL - (Date.now() - lastAction)) / 1000)
+const todayOf = (list) => list.find((r) => r.date === toISODate()) ?? null
+
+function guardInterval(store) {
+  const wait = Math.ceil((MIN_INTERVAL - (Date.now() - store.lastAction)) / 1000)
   if (wait > 0) throw new Error(`Tunggu ${wait} detik sebelum absen lagi`)
-  lastAction = Date.now()
+  store.lastAction = Date.now()
 }
 
 export const myAttendanceService = {
-  getHistory: () => simulate(db),
-  getToday: () => simulate(todayRow()),
-  getReports: () => simulate(reports),
-  getTodayReport: () => simulate(todayReport()),
+  getHistory: () => simulate([...mine().db]),
+  getToday: () => simulate(todayOf(mine().db)),
+  getReports: () => simulate([...mine().reports]),
+  getTodayReport: () => simulate(todayOf(mine().reports)),
 
-  async checkIn() {
-    guardInterval()
-    if (todayRow()) throw new Error('Kamu sudah absen masuk hari ini')
+  async checkIn(evidence = null) {
+    const store = mine()
+    guardInterval(store)
+    if (todayOf(store.db)) throw new Error('Kamu sudah absen masuk hari ini')
+
     const now = formatTime()
     const item = {
       id: Date.now(),
       date: toISODate(),
       checkIn: now,
       checkOut: '-',
-      status: now > '08:00' ? 'Terlambat' : 'Hadir', // aturan dummy: lewat 08:00 = terlambat
+      status: now > '08:00' ? 'Terlambat' : 'Hadir', // dummy rule: after 08:00 is late
+      checkInEvidence: evidence,
     }
-    db = [item, ...db]
+    store.db = [item, ...store.db]
     return simulate(item)
   },
 
   // payload: { activities[], obstacles, solution, environment[] }
-  saveReport: (payload) => {
+  saveReport(payload) {
+    const store = mine()
     const item = {
       id: Date.now(),
       date: toISODate(),
@@ -93,15 +104,15 @@ export const myAttendanceService = {
       content: payload.activities.join('; '),
       status: 'Menunggu',
     }
-    reports = [item, ...reports.filter((r) => r.date !== item.date)]
+    store.reports = [item, ...store.reports.filter((r) => r.date !== item.date)]
     return simulate(item)
   },
 
-  async checkOut() {
-    // Aturan dari desain: laporan aktivitas wajib dibuat sebelum absen pulang
-    if (!todayReport()) throw new Error('Buat laporan aktivitas dulu sebelum absen pulang')
-    guardInterval()
-    db = db.map((r) => (r.date === toISODate() ? { ...r, checkOut: formatTime() } : r))
-    return simulate(todayRow())
+  async checkOut(evidence = null) {
+    const store = mine()
+    if (!todayOf(store.reports)) throw new Error('Buat laporan aktivitas dulu sebelum absen pulang')
+    guardInterval(store)
+    store.db = store.db.map((r) => (r.date === toISODate() ? { ...r, checkOut: formatTime(), checkOutEvidence: evidence } : r))
+    return simulate(todayOf(store.db))
   },
 }

@@ -27,6 +27,7 @@ const COLUMNS = [
 const EMPTY_FILTERS = { search: '', month: '', status: '' }
 
 const { can } = usePermission()
+const toast = useToast()
 const canApprove = computed(() => can('report', 'approve'))
 const canReject = computed(() => can('report', 'reject'))
 
@@ -74,6 +75,7 @@ async function decide(status) {
   busy.value = true
   const { id } = viewing.value
   await reportService.setStatus(id, status)
+  
   await load()
   viewing.value = reports.value.find((r) => r.id === id)
   busy.value = false

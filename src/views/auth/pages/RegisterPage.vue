@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { CheckCircle2 } from 'lucide-vue-next'
 import BaseInput from '../../../shared/components/ui/BaseInput.vue'
@@ -29,6 +29,11 @@ const errors = reactive({})
 const saving = ref(false)
 const done = ref(false)
 const serverError = ref('')
+
+const confirmError = computed(() =>
+  (form.confirm || errors.confirm) && form.confirm !== form.password ? 'Password tidak sama' : '',
+)
+const confirmMatches = computed(() => !!form.confirm && form.confirm === form.password)
 
 function validate() {
   const e = {
@@ -122,7 +127,12 @@ async function submit() {
             <BaseInput v-model="form.username" label="Username" autocomplete="username" :error="errors.username" />
           </div>
           <BaseInput v-model="form.password" label="Password" type="password" autocomplete="new-password" :error="errors.password" />
-          <BaseInput v-model="form.confirm" label="Ulangi password" type="password" autocomplete="new-password" :error="errors.confirm" />
+          <div>
+            <BaseInput v-model="form.confirm" label="Ulangi password" type="password" autocomplete="new-password" :error="confirmError" />
+            <p v-if="confirmMatches" class="mt-1.5 flex items-center gap-1 text-xs font-medium text-emerald-600">
+              <CheckCircle2 class="h-3.5 w-3.5" /> Password cocok
+            </p>
+          </div>
         </div>
 
         <BaseButton type="submit" block class="mt-7" :loading="saving">Kirim Pendaftaran</BaseButton>

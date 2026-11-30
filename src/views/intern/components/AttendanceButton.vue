@@ -1,12 +1,13 @@
 <script setup>
 import { computed } from 'vue'
-import { LogIn, LogOut, Check } from 'lucide-vue-next'
+import { LogIn, LogOut, Check, Loader2 } from 'lucide-vue-next'
 
 const props = defineProps({
   stage: { type: String, required: true },
   cooldown: { type: Number, default: 0 },
   disabled: Boolean,
   size: { type: String, default: 'md' },
+  busyText: { type: String, default: '' },
 })
 defineEmits(['press'])
 
@@ -27,7 +28,7 @@ const action = computed(() => ACTIONS[props.stage])
   <div class="text-center">
     <div class="relative mx-auto flex items-center justify-center" :class="SIZES[size].box">
       <span
-        v-if="action.pulse && cooldown === 0"
+        v-if="action.pulse && cooldown === 0 && !busyText"
         class="pulse-ring absolute inset-0 rounded-full bg-gradient-to-br"
         :class="action.cls"
       />
@@ -39,8 +40,9 @@ const action = computed(() => ACTIONS[props.stage])
         @click="$emit('press')"
       >
         <span v-if="cooldown > 0" class="text-4xl font-bold tabular-nums">{{ cooldown }}</span>
+        <Loader2 v-else-if="busyText" class="h-9 w-9 animate-spin" />
         <component :is="action.icon" v-else class="h-9 w-9" />
-        <span class="text-sm font-semibold">{{ cooldown > 0 ? 'Tunggu' : action.label }}</span>
+        <span class="text-sm font-semibold">{{ cooldown > 0 ? 'Tunggu' : busyText || action.label }}</span>
       </button>
     </div>
 

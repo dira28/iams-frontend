@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import Sidebar from '../../../layouts/components/Sidebar.vue'
 import Navbar from '../../../layouts/components/Navbar.vue'
 import LayoutSwitch from '../components/LayoutSwitch.vue'
+import DeviceNotice from '../../device/components/DeviceNotice.vue'
 import { internMenus } from '../../../shared/config/menuData'
 
 const route = useRoute()
@@ -23,7 +24,10 @@ onBeforeUnmount(() => document.body.classList.remove('overflow-hidden'))
         <template #actions><LayoutSwitch /></template>
       </Navbar>
       <main class="page flex-1">
-        <div class="mx-auto w-full max-w-6xl"><slot /></div>
+        <div class="mx-auto w-full max-w-6xl">
+          <DeviceNotice class="mb-6" />
+          <slot />
+        </div>
       </main>
     </div>
   </div>
