@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Check, X, GraduationCap, MapPin, Phone, CalendarDays } from 'lucide-vue-next'
+import { Check, X, GraduationCap, MapPin, Phone, CalendarDays, Smartphone } from 'lucide-vue-next'
 import BaseCard from '../../../shared/components/ui/BaseCard.vue'
 import BasePagination from '../../../shared/components/ui/BasePagination.vue'
 import ReasonModal from '../../../shared/components/ui/ReasonModal.vue'
 import StatusBadge from '../../../shared/components/ui/StatusBadge.vue'
 import { registrationService } from '../services/registrationService'
+import { deviceService } from '../../device/services/deviceService'
 import { usePermission } from '../../settings/composables/usePermission'
 import { usePagination } from '../../../shared/composables/usePagination'
 import { useToast } from '../../../shared/composables/useToast'
+import { refreshBadges } from '../../notification/composables/useMenuBadges'
 import { formatDateTime } from '../../../shared/utils/datetime'
 
 const { can } = usePermission()
@@ -16,6 +18,7 @@ const toast = useToast()
 const canEdit = computed(() => can('users', 'edit'))
 
 const items = ref([])
+const devices = ref({}) // nim -> perangkat yang dipakai saat daftar
 const loaded = ref(false)
 const busy = ref(false)
 const rejecting = ref(null)
@@ -25,6 +28,10 @@ const { page, pageSize, total, paged } = usePagination(items, { pageSize: 5 })
 
 async function load() {
   items.value = await registrationService.getPending()
+  const lists = await Promise.all(items.value.map((r) => deviceService.getByNim(r.nim)))
+  devices.value = Object.fromEntries(
+    items.value.map((r, i) => [r.nim, lists[i].find((d) => d.source === 'registration') ?? lists[i][0] ?? null]),
+  )
   loaded.value = true
 }
 
@@ -33,7 +40,8 @@ async function approve(item) {
   await registrationService.approve(item.username)
   await load()
   busy.value = false
-  toast.decision(true, `Akun ${item.name}`)
+  refreshBadges()
+  toast.decision(true, `Akun dan perangkat ${item.name}`)
 }
 
 function askReject(item) {
@@ -48,6 +56,7 @@ async function confirmReject(reason) {
   showReject.value = false
   await load()
   busy.value = false
+  refreshBadges()
   toast.decision(false, `Pendaftaran ${name}`)
 }
 
@@ -74,14 +83,22 @@ onMounted(load)
           <div class="flex items-center gap-2"><MapPin class="h-4 w-4 shrink-0 text-slate-400" /> {{ r.branch }} - {{ r.position }}</div>
           <div class="flex items-center gap-2"><Phone class="h-4 w-4 shrink-0 text-slate-400" /> {{ r.phone ?? '-' }}</div>
           <div class="flex items-center gap-2"><CalendarDays class="h-4 w-4 shrink-0 text-slate-400" /> {{ r.period }}</div>
+          <div class="flex items-center gap-2">
+            <Smartphone class="h-4 w-4 shrink-0 text-slate-400" />
+            <span v-if="devices[r.nim]">{{ devices[r.nim].device }}</span>
+            <span v-else class="text-slate-400">Perangkat tidak tercatat</span>
+          </div>
         </dl>
 
         <p class="text-xs text-slate-400">Mendaftar {{ r.registeredAt ? formatDateTime(r.registeredAt) : '-' }}</p>
 
-        <footer v-if="canEdit" class="flex gap-2">
-          <button class="btn btn-primary btn-sm flex-1" :disabled="busy" @click="approve(r)"><Check class="h-4 w-4" /> Setujui</button>
-          <button class="btn btn-danger btn-sm flex-1" :disabled="busy" @click="askReject(r)"><X class="h-4 w-4" /> Tolak</button>
-        </footer>
+        <template v-if="canEdit">
+          <p class="text-xs text-slate-500">Persetujuan berlaku untuk akun dan perangkat ini sekaligus.</p>
+          <footer class="flex gap-2">
+            <button class="btn btn-primary btn-sm flex-1" :disabled="busy" @click="approve(r)"><Check class="h-4 w-4" /> Setujui</button>
+            <button class="btn btn-danger btn-sm flex-1" :disabled="busy" @click="askReject(r)"><X class="h-4 w-4" /> Tolak</button>
+          </footer>
+        </template>
       </article>
     </div>
 

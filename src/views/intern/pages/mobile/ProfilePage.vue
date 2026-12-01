@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MyDevices from '../../../device/components/MyDevices.vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { LogOut } from 'lucide-vue-next'
@@ -53,4 +54,5 @@ function logout() {
       <LogOut class="h-4 w-4" /> Keluar
     </BaseButton>
   </div>
+  <MyDevices variant="mobile" />
 </template>

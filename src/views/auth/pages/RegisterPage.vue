@@ -5,6 +5,7 @@ import { CheckCircle2 } from 'lucide-vue-next'
 import BaseInput from '../../../shared/components/ui/BaseInput.vue'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
 import { authService } from '../services/authService'
+import { deviceService } from '../../device/services/deviceService'
 import { schools, locations, companies, branches } from '../data/masterData'
 import { formatDate } from '../../../shared/utils/format'
 
@@ -61,6 +62,7 @@ async function submit() {
       ...form,
       period: `${formatDate(form.startDate)} - ${formatDate(form.endDate)}`,
     })
+    deviceService.addRegistration({ name: form.name.trim(), nim: form.nim.trim() })
     done.value = true
   } catch (e) {
     serverError.value = e.message
@@ -81,7 +83,7 @@ async function submit() {
         <CheckCircle2 class="mx-auto h-14 w-14 text-emerald-500" />
         <h1 class="mt-4 text-xl font-bold text-slate-800">Pendaftaran terkirim</h1>
         <p class="mt-2 text-sm text-slate-500">
-          Data kamu sedang diperiksa Admin/HR. Kamu bisa login setelah akun disetujui.
+          Data kamu sedang diperiksa Admin/HR. Perangkat yang kamu pakai untuk mendaftar ikut diperiksa. Kamu bisa login dan absen dari perangkat ini setelah disetujui.
         </p>
         <RouterLink to="/login" class="btn btn-primary mt-6 inline-flex">Kembali ke halaman login</RouterLink>
       </div>

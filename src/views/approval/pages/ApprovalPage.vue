@@ -8,12 +8,14 @@ import EmptyState from '../../../shared/components/ui/EmptyState.vue'
 import ReasonModal from '../../../shared/components/ui/ReasonModal.vue'
 import BasePagination from '../../../shared/components/ui/BasePagination.vue'
 import ApprovalCard from '../components/ApprovalCard.vue'
+import DeviceLimitControl from '../../device/components/DeviceLimitControl.vue'
 import LeaveTypeBadge from '../../leave/components/LeaveTypeBadge.vue'
 import { deviceService } from '../../device/services/deviceService'
 import { leaveService } from '../../leave/services/leaveService'
 import { usePermission } from '../../settings/composables/usePermission'
 import { usePagination } from '../../../shared/composables/usePagination'
 import { useToast } from '../../../shared/composables/useToast'
+import { refreshBadges } from '../../notification/composables/useMenuBadges'
 import { formatDate } from '../../../shared/utils/format'
 import { formatDateTime } from '../../../shared/utils/datetime'
 
@@ -38,7 +40,7 @@ const pendingOf = (key) => lists.value[key].filter((r) => r.status === 'Menunggu
 
 const tabs = computed(() =>
   [
-    { value: 'device', label: 'Device' },
+    { value: 'device', label: 'Device Tambahan' },
     { value: 'leave', label: 'Izin' },
   ]
     .filter((t) => can(MENU[t.value]))
@@ -69,6 +71,7 @@ async function decide(item, nextStatus, reason = '') {
   await SETTERS[tab.value](item.id, nextStatus, reason)
   await load()
   busy.value = false
+  refreshBadges()
   toast.decision(nextStatus === 'Disetujui', `${SUBJECT[tab.value]} ${item.name}`)
 }
 
@@ -86,7 +89,9 @@ onMounted(load)
 </script>
 
 <template>
-  <PageHeader title="Approval" subtitle="Setujui atau tolak pengajuan device dan izin peserta magang" />
+  <PageHeader title="Approval" subtitle="Setujui atau tolak pengajuan device dan izin peserta magang">
+    <template #actions><DeviceLimitControl /></template>
+  </PageHeader>
 
   <EmptyState v-if="!tabs.length" text="Kamu tidak punya akses ke menu approval." />
 

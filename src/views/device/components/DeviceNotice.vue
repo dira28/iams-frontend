@@ -3,7 +3,7 @@ import { computed, onMounted } from 'vue'
 import { Smartphone, Clock, ShieldAlert } from 'lucide-vue-next'
 import { useDevice } from '../composables/useDevice'
 
-const { device, loaded, busy, error, deviceOk, refresh, request } = useDevice()
+const { device, loaded, busy, error, deviceOk, isNewDevice, thisDevice, used, maxDevices, limitReached, refresh, request } = useDevice()
 
 const view = computed(() => {
   if (!loaded.value || deviceOk.value) return null
@@ -17,6 +17,17 @@ const view = computed(() => {
       text: `${device.value.device} sedang diperiksa HR. Kamu bisa absen setelah disetujui.`,
     }
   }
+
+  // Batas perangkat sudah penuh: tidak bisa mengajukan perangkat baru
+  if (limitReached.value && status !== 'Menunggu') {
+    return {
+      icon: ShieldAlert,
+      tone: 'bg-amber-50 text-amber-800 ring-amber-100',
+      title: 'Batas perangkat tercapai',
+      text: `Akunmu sudah memakai ${used.value} dari ${maxDevices.value} perangkat. Hubungi HR untuk menambah batas atau mengganti perangkat.`,
+    }
+  }
+
   if (status === 'Ditolak') {
     return {
       icon: ShieldAlert,
@@ -24,6 +35,15 @@ const view = computed(() => {
       title: 'Perangkat ditolak',
       text: device.value.reason ? `Alasan: ${device.value.reason}` : 'Hubungi HR atau ajukan ulang.',
       action: 'Ajukan ulang',
+    }
+  }
+  if (isNewDevice.value) {
+    return {
+      icon: Smartphone,
+      tone: 'bg-amber-50 text-amber-800 ring-amber-100',
+      title: 'Perangkat baru terdeteksi',
+      text: `${thisDevice.device} belum terdaftar di akunmu (${used.value} dari ${maxDevices.value} perangkat terpakai). Ajukan perangkat ini agar bisa absen dari sini.`,
+      action: 'Ajukan perangkat ini',
     }
   }
   return {

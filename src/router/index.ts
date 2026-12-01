@@ -46,6 +46,7 @@ const routes = [
       { path: 'report', name: 'report', component: () => import('../views/report/pages/ReportPage.vue'), meta: { title: 'Report', menu: 'report' } },
       { path: 'faq', name: 'faq', component: () => import('../views/faq/pages/FaqPage.vue'), meta: { title: 'FAQ', menu: 'faq' } },
       { path: 'notifications', name: 'notifications', component: () => import('../views/notification/pages/NotificationPage.vue'), meta: { title: 'Notifikasi', menu: 'notification' } },
+      { path: 'certificates', name: 'certificates', component: () => import('../views/certificate/pages/CertificatePage.vue'), meta: { title: 'Sertifikat', menu: 'certificate' } },
       { path: 'settings', name: 'settings', component: () => import('../views/settings/pages/RolePermissionPage.vue'), meta: { title: 'Role & Permission', menu: 'settings' } },
     ],
   },
@@ -72,6 +73,12 @@ const routes = [
         name: 'me-leave',
         meta: { title: 'Izin' },
         component: modePage(() => import('../views/intern/pages/mobile/LeavePage.vue'), () => import('../views/intern/pages/LeavePage.vue')),
+      },
+      {
+        path: 'certificate',
+        name: 'me-certificate',
+        meta: { title: 'Sertifikat' },
+        component: modePage(() => import('../views/intern/pages/mobile/CertificatePage.vue'), () => import('../views/intern/pages/CertificatePage.vue')),
       },
       {
         path: 'profile',

@@ -6,6 +6,7 @@ export const permissionMenus = [
   { name: 'report', label: 'Report', actions: ['view', 'approve', 'reject'] },
   { name: 'faq', label: 'FAQ', actions: ['view', 'create', 'edit', 'delete'] },
   { name: 'notification', label: 'Notifikasi', actions: ['view', 'create'] },
+  { name: 'certificate', label: 'Sertifikat', actions: ['view', 'create', 'edit', 'delete'] },
   { name: 'settings', label: 'Role & Permission', actions: ['view', 'edit'] },
 ]
 

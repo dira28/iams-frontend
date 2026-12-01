@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MyDevices from '../../device/components/MyDevices.vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { LogOut } from 'lucide-vue-next'
@@ -60,4 +61,5 @@ function logout() {
       </dl>
     </BaseCard>
   </div>
+  <MyDevices variant="desktop" />
 </template>

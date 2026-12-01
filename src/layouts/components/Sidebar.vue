@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MenuBadge from '../../views/notification/components/MenuBadge.vue'
+import { useMenuBadges } from '../../views/notification/composables/useMenuBadges'
 import { computed } from 'vue'
 import type { PropType } from 'vue'
 import { useRouter } from 'vue-router'
@@ -21,6 +23,8 @@ function logout() {
   auth.logout()
   router.push('/login')
 }
+
+const { countFor } = useMenuBadges()
 </script>
 
 <template>
@@ -47,7 +51,8 @@ function logout() {
         @click="emit('close')"
       >
         <component :is="menu.icon" class="h-5 w-5" />
-        {{ menu.label }}
+        <span class="truncate">{{ menu.label }}</span>
+        <MenuBadge :count="countFor(menu.to)" />
       </RouterLink>
     </nav>
 

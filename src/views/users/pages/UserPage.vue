@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Plus, Search, Pencil, Trash2 } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'
 import BaseCard from '../../../shared/components/ui/BaseCard.vue'
@@ -8,6 +8,8 @@ import BaseInput from '../../../shared/components/ui/BaseInput.vue'
 import BaseModal from '../../../shared/components/ui/BaseModal.vue'
 import DataTable from '../../../shared/components/ui/DataTable.vue'
 import StatusBadge from '../../../shared/components/ui/StatusBadge.vue'
+import BasePagination from '../../../shared/components/ui/BasePagination.vue'
+import { usePagination } from '../../../shared/composables/usePagination'
 import PendingRegistrations from '../components/PendingRegistrations.vue'
 import { userService } from '../services/userService'
 import { roleLabels } from '../../auth/data/roles'
@@ -50,6 +52,9 @@ const filtered = computed(() => {
     return matchQ && matchRole
   })
 })
+
+const { page, pageSize, total, paged, reset } = usePagination(filtered)
+watch([search, roleFilter], reset)
 
 async function load() {
   loading.value = true
@@ -132,7 +137,7 @@ onMounted(load)
       </BaseInput>
     </div>
 
-    <DataTable :columns="columns" :rows="filtered" :loading="loading" empty-text="User tidak ditemukan">
+    <DataTable :columns="columns" :rows="paged" :loading="loading" empty-text="User tidak ditemukan">
       <template #cell-name="{ row }">
         <span class="inline-flex items-center gap-2.5">
           <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
@@ -156,6 +161,8 @@ onMounted(load)
         </span>
       </template>
     </DataTable>
+
+    <BasePagination v-model:page="page" v-model:page-size="pageSize" :total="total" class="mt-5" />
   </BaseCard>
 
   <!-- Modal tambah / edit -->
