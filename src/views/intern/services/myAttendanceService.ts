@@ -70,6 +70,17 @@ function guardInterval(store) {
   store.lastAction = Date.now()
 }
 
+// Read-only view for the admin side: today's state of any intern
+export function peekToday(nim: string) {
+  const store = stores.get(nim)
+  const attendance = store ? todayOf(store.db) : null
+  return {
+    checkIn: attendance?.checkIn ?? null,
+    checkOut: attendance && attendance.checkOut !== '-' ? attendance.checkOut : null,
+    hasReport: !!(store && todayOf(store.reports)),
+  }
+}
+
 export const myAttendanceService = {
   getHistory: () => simulate([...mine().db]),
   getToday: () => simulate(todayOf(mine().db)),

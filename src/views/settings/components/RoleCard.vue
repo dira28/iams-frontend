@@ -21,11 +21,12 @@ const meta = computed(() => roleMeta[props.role.role] ?? roleMeta.default)
       <component :is="meta.icon" class="h-5 w-5" />
     </span>
     <span class="min-w-0 flex-1">
-      <span class="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+      <span class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-800">
         {{ role.label }}
         <Lock v-if="role.isSystem" class="h-3.5 w-3.5 text-slate-400" />
+        <span v-if="role.isDefault" class="badge badge-info !px-2 !py-0.5 !text-[10px]">Default</span>
       </span>
-      <span class="block text-xs text-slate-500">{{ meta.description }}</span>
+      <span class="block text-xs text-slate-500">{{ role.description || meta.description }}</span>
     </span>
   </button>
 </template>

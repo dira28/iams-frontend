@@ -1,4 +1,5 @@
 import { simulate } from '../../../shared/services/api'
+import { ADMIN_ROLES, getDefaultRole } from '../data/roles'
 
 const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString()
 
@@ -52,7 +53,7 @@ export const authService = {
       nim,
       password: data.password,
       name: data.name.trim(),
-      role: 'INTERNSHIP',
+      role: getDefaultRole(), // role default dari Pengaturan (Is Default)
       status: 'Menunggu',
       position: data.position.trim(),
       school: data.school,
@@ -64,6 +65,11 @@ export const authService = {
       period: data.period,
       registeredAt: new Date().toISOString(),
     })
+  },
+
+  // Peserta = akun yang rolenya tanpa akses Web Admin (termasuk role default kustom)
+  listInterns({ status }: { status?: string } = {}) {
+    return accounts.filter((a) => !ADMIN_ROLES.includes(a.role) && (!status || a.status === status)).map(toPublic)
   },
 
   listAccounts({ role, status }: { role?: string; status?: string } = {}) {

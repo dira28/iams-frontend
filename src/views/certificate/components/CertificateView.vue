@@ -49,6 +49,8 @@ const nameSize = computed(() => {
       <text :x="cx" y="440" :fill="palette.text" :font-family="FONTS.body" font-size="16">{{ STATEMENT }}</text>
       <text :x="cx" y="470" :fill="palette.text" :font-family="FONTS.body" font-size="19" font-weight="700">{{ data.periodLabel }}</text>
 
+      <image v-if="data.stampUrl" :href="data.stampUrl" :x="cx - 175" y="556" width="110" height="110" preserveAspectRatio="xMidYMid meet" opacity="0.9" />
+      <image v-if="data.signatureUrl" :href="data.signatureUrl" :x="cx - 90" y="574" width="180" height="82" preserveAspectRatio="xMidYMid meet" />
       <line :x1="cx - 130" :x2="cx + 130" y1="659" y2="659" :stroke="palette.frame" stroke-width="2" />
       <text :x="cx" y="683" :fill="palette.text" :font-family="FONTS.body" font-size="15" letter-spacing="3">{{ data.signerName }}</text>
       <text :x="cx" y="705" :fill="palette.text" :font-family="FONTS.body" font-size="12" font-weight="700" letter-spacing="3">{{ data.signerTitle }}</text>

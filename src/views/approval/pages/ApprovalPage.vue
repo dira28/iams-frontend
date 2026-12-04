@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { Check, X, Smartphone, CalendarDays, Paperclip } from 'lucide-vue-next'
+import { Check, X, Paperclip } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'
 import SegmentedTabs from '../../../shared/components/ui/SegmentedTabs.vue'
 import FilterChips from '../../../shared/components/ui/FilterChips.vue'
 import EmptyState from '../../../shared/components/ui/EmptyState.vue'
 import ReasonModal from '../../../shared/components/ui/ReasonModal.vue'
 import BasePagination from '../../../shared/components/ui/BasePagination.vue'
-import ApprovalCard from '../components/ApprovalCard.vue'
-import DeviceLimitControl from '../../device/components/DeviceLimitControl.vue'
+import DataTable from '../../../shared/components/ui/DataTable.vue'
+import StatusBadge from '../../../shared/components/ui/StatusBadge.vue'
 import LeaveTypeBadge from '../../leave/components/LeaveTypeBadge.vue'
+import DeviceLimitControl from '../../device/components/DeviceLimitControl.vue'
 import { deviceService } from '../../device/services/deviceService'
 import { leaveService } from '../../leave/services/leaveService'
 import { usePermission } from '../../settings/composables/usePermission'
@@ -23,6 +24,25 @@ const MENU = { device: 'approval_device', leave: 'approval_leave' }
 const SUBJECT = { device: 'Device', leave: 'Izin' }
 const SETTERS = { device: deviceService.setStatus, leave: leaveService.setStatus }
 const STATUS_OPTIONS = ['Menunggu', 'Disetujui', 'Ditolak', 'Semua'].map((v) => ({ value: v, label: v }))
+
+const COLUMNS = {
+  device: [
+    { key: 'name', label: 'Peserta' },
+    { key: 'device', label: 'Perangkat' },
+    { key: 'deviceId', label: 'ID Device' },
+    { key: 'requestedAt', label: 'Diajukan' },
+    { key: 'status', label: 'Status' },
+    { key: 'actions', label: 'Aksi' },
+  ],
+  leave: [
+    { key: 'name', label: 'Peserta' },
+    { key: 'type', label: 'Jenis' },
+    { key: 'period', label: 'Tanggal' },
+    { key: 'note', label: 'Keterangan' },
+    { key: 'status', label: 'Status' },
+    { key: 'actions', label: 'Aksi' },
+  ],
+}
 
 const { can } = usePermission()
 const toast = useToast()
@@ -48,6 +68,7 @@ const tabs = computed(() =>
 )
 
 const tab = ref(tabs.value[0]?.value ?? 'device')
+const columns = computed(() => COLUMNS[tab.value])
 const canApprove = computed(() => can(MENU[tab.value], 'approve'))
 const canReject = computed(() => can(MENU[tab.value], 'reject'))
 
@@ -89,7 +110,7 @@ onMounted(load)
 </script>
 
 <template>
-  <PageHeader title="Approval" subtitle="Setujui atau tolak pengajuan device dan izin peserta magang">
+  <PageHeader title="Approval" subtitle="Setujui atau tolak pengajuan device tambahan dan izin peserta magang">
     <template #actions><DeviceLimitControl /></template>
   </PageHeader>
 
@@ -103,39 +124,58 @@ onMounted(load)
 
     <EmptyState v-if="loading || !total" :loading="loading" text="Tidak ada pengajuan" />
 
-    <template v-else>
-      <div class="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-        <ApprovalCard v-for="r in paged" :key="`${tab}-${r.id}`" :name="r.name" :nim="r.nim" :status="r.status">
-          <template v-if="tab === 'device'">
-            <p class="flex items-center gap-2 text-slate-700"><Smartphone class="h-4 w-4 shrink-0 text-slate-400" /> {{ r.device }} ({{ r.os }})</p>
-            <p class="flex justify-between gap-3"><span class="text-slate-500">ID device</span><span class="font-mono text-xs text-slate-700">{{ r.deviceId }}</span></p>
-            <p class="flex justify-between gap-3"><span class="text-slate-500">Diajukan</span><span class="text-slate-700">{{ formatDateTime(r.requestedAt) }}</span></p>
-          </template>
+    <div v-else class="card p-4 sm:p-5">
+      <DataTable :columns="columns" :rows="paged">
+        <template #cell-name="{ row }">
+          <div class="flex items-center gap-3">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-700">
+              {{ row.name?.charAt(0) }}
+            </span>
+            <div class="min-w-0">
+              <p class="font-semibold text-slate-800">{{ row.name }}</p>
+              <p class="text-xs text-slate-500">NIM {{ row.nim }}</p>
+            </div>
+          </div>
+        </template>
 
-          <template v-else>
-            <p class="flex items-center justify-between gap-3">
-              <LeaveTypeBadge :type="r.type" />
-              <span class="flex items-center gap-1.5 text-slate-600"><CalendarDays class="h-4 w-4 text-slate-400" /> {{ period(r) }}</span>
-            </p>
-            <p class="rounded-xl bg-slate-50 p-3 text-slate-600">{{ r.note }}</p>
-            <p v-if="r.fileName" class="flex items-center gap-1.5 text-xs text-brand-600"><Paperclip class="h-3.5 w-3.5" /> {{ r.fileName }}</p>
-          </template>
+        <template #cell-device="{ row }">
+          <p class="font-medium text-slate-800">{{ row.device }}</p>
+          <p class="text-xs text-slate-500">{{ row.os }}</p>
+        </template>
+        <template #cell-deviceId="{ value }"><span class="font-mono text-xs text-slate-600">{{ value }}</span></template>
+        <template #cell-requestedAt="{ value }">{{ formatDateTime(value) }}</template>
 
-          <p v-if="r.status === 'Ditolak' && r.reason" class="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">Alasan: {{ r.reason }}</p>
+        <template #cell-type="{ value }"><LeaveTypeBadge :type="value" /></template>
+        <template #cell-period="{ row }">{{ period(row) }}</template>
+        <template #cell-note="{ row }">
+          <span class="block max-w-[16rem] truncate" :title="row.note">{{ row.note }}</span>
+          <span v-if="row.fileName" class="mt-0.5 flex items-center gap-1 text-xs text-brand-600">
+            <Paperclip class="h-3.5 w-3.5" /> {{ row.fileName }}
+          </span>
+        </template>
 
-          <template v-if="r.status === 'Menunggu' && (canApprove || canReject)" #actions>
-            <button v-if="canApprove" class="btn btn-primary btn-sm flex-1" :disabled="busy" @click="decide(r, 'Disetujui')">
+        <template #cell-status="{ row }">
+          <StatusBadge :status="row.status" />
+          <p v-if="row.status === 'Ditolak' && row.reason" class="mt-1 max-w-[14rem] whitespace-normal text-xs text-rose-600">
+            Alasan: {{ row.reason }}
+          </p>
+        </template>
+
+        <template #cell-actions="{ row }">
+          <span v-if="row.status === 'Menunggu' && (canApprove || canReject)" class="inline-flex gap-2">
+            <button v-if="canApprove" class="btn btn-primary btn-sm" :disabled="busy" @click="decide(row, 'Disetujui')">
               <Check class="h-4 w-4" /> Setujui
             </button>
-            <button v-if="canReject" class="btn btn-danger btn-sm flex-1" :disabled="busy" @click="askReject(r)">
+            <button v-if="canReject" class="btn btn-danger btn-sm" :disabled="busy" @click="askReject(row)">
               <X class="h-4 w-4" /> Tolak
             </button>
-          </template>
-        </ApprovalCard>
-      </div>
+          </span>
+          <span v-else class="text-slate-300">-</span>
+        </template>
+      </DataTable>
 
-      <BasePagination v-model:page="page" v-model:page-size="pageSize" :total="total" class="mt-5" />
-    </template>
+      <BasePagination v-model:page="page" v-model:page-size="pageSize" :total="total" class="mt-4" />
+    </div>
   </template>
 
   <ReasonModal v-model="showReject" title="Tolak pengajuan" label="Alasan penolakan" :loading="busy" @confirm="confirmReject" />

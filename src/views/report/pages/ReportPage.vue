@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useToast } from '../../../shared/composables/useToast'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Eye, FileText, Clock, CheckCircle2, Check, X, FileSpreadsheet, RotateCcw } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'
@@ -12,9 +11,11 @@ import StatCard from '../../../shared/components/ui/StatCard.vue'
 import DataTable from '../../../shared/components/ui/DataTable.vue'
 import StatusBadge from '../../../shared/components/ui/StatusBadge.vue'
 import ReportView from '../components/ReportView.vue'
+import TodayMonitor from '../components/TodayMonitor.vue'
 import { reportService } from '../services/reportService'
 import { usePermission } from '../../settings/composables/usePermission'
 import { usePagination } from '../../../shared/composables/usePagination'
+import { useToast } from '../../../shared/composables/useToast'
 import { exportReports } from '../utils/reportExport'
 import { formatDate } from '../../../shared/utils/format'
 
@@ -25,7 +26,7 @@ const COLUMNS = [
   { key: 'status', label: 'Status' },
   { key: 'actions', label: 'Aksi' },
 ]
-const EMPTY_FILTERS = { search: '', month: '', status: '' }
+const EMPTY_FILTERS = { search: '', dateFrom: '', dateTo: '', status: '' }
 
 const { can } = usePermission()
 const toast = useToast()
@@ -46,12 +47,16 @@ const countBy = (status) => reports.value.filter((r) => r.status === status).len
 const viewUser = computed(() =>
   viewing.value ? { name: viewing.value.internName, position: viewing.value.position } : null,
 )
+const rangeError = computed(() =>
+  filters.dateFrom && filters.dateTo && filters.dateTo < filters.dateFrom ? 'Tidak boleh sebelum tanggal awal' : '',
+)
 
 const rows = computed(() => {
   const q = filters.search.trim().toLowerCase()
   return reports.value.filter(
     (r) =>
-      (!filters.month || r.date.startsWith(filters.month)) &&
+      (!filters.dateFrom || r.date >= filters.dateFrom) &&
+      (!filters.dateTo || r.date <= filters.dateTo) &&
       (!filters.status || r.status === filters.status) &&
       (!q || r.internName.toLowerCase().includes(q)),
   )
@@ -74,12 +79,12 @@ function openView(row) {
 
 async function decide(status) {
   busy.value = true
-  const { id } = viewing.value
+  const { id, internName } = viewing.value
   await reportService.setStatus(id, status)
-  
   await load()
   viewing.value = reports.value.find((r) => r.id === id)
   busy.value = false
+  toast.decision(status === 'Disetujui', `Laporan ${internName}`)
 }
 
 async function exportExcel() {
@@ -105,11 +110,14 @@ onMounted(load)
     <StatCard title="Disetujui" :value="countBy('Disetujui')" :icon="CheckCircle2" tone="success" />
   </div>
 
+  <TodayMonitor />
+
   <BaseCard>
-    <div class="mb-5 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-      <div class="grid flex-1 grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3">
+    <div class="mb-5 space-y-4">
+      <div class="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4">
         <BaseInput v-model="filters.search" label="Cari peserta" />
-        <BaseInput v-model="filters.month" label="Bulan" type="month" />
+        <BaseInput v-model="filters.dateFrom" label="Dari tanggal" type="date" />
+        <BaseInput v-model="filters.dateTo" label="Sampai tanggal" type="date" :error="rangeError" />
         <BaseInput v-model="filters.status" label="Status" as="select">
           <option value="">Semua status</option>
           <option>Menunggu</option>
@@ -118,7 +126,7 @@ onMounted(load)
         </BaseInput>
       </div>
 
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
         <BaseButton variant="secondary" :disabled="!hasFilter" @click="resetFilters"><RotateCcw class="h-4 w-4" /> Reset</BaseButton>
         <BaseButton :loading="exporting" :disabled="!total" @click="exportExcel"><FileSpreadsheet class="h-4 w-4" /> Export Excel</BaseButton>
       </div>

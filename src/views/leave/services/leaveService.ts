@@ -2,6 +2,7 @@ import { simulate } from '../../../shared/services/api'
 import { notificationService } from '../../notification/services/notificationService'
 import { useAuthStore } from '../../auth/store/auth'
 import { toISODate } from '../../../shared/utils/format'
+import { countLeaveDays, leaveLimitService } from './leaveLimitService'
 
 const day = (n) => toISODate(new Date(Date.now() + n * 864e5))
 const lower = (s) => s.toLowerCase()
@@ -19,6 +20,15 @@ let requests = [
   { id: 6, name: 'Budi Santoso', nim: '220123457', type: 'Cuti', startDate: day(-8), endDate: day(-6), note: 'Acara keluarga di luar kota', fileName: '', status: 'Ditolak', reason: 'Masa magang belum memenuhi syarat cuti' },
 ]
 
+// Jatah izin: pengajuan yang menunggu ikut dihitung, yang ditolak tidak
+function quotaFor(nim) {
+  const limit = leaveLimitService.limitFor(nim)
+  const used = requests
+    .filter((r) => r.nim === nim && r.status !== 'Ditolak' && leaveLimitService.isCounted(r.type))
+    .reduce((sum, r) => sum + countLeaveDays(r.startDate, r.endDate), 0)
+  return { limit, used, remaining: Math.max(0, limit - used), excludeSick: leaveLimitService.isSickExcluded() }
+}
+
 export const leaveService = {
   // Current intern's own requests
   getAll() {
@@ -26,8 +36,17 @@ export const leaveService = {
     return simulate(newestFirst(requests.filter((r) => r.nim === me?.nim)))
   },
 
+  getQuota: () => simulate(quotaFor(currentUser()?.nim)),
+
   create(data) {
     const me = currentUser()
+    if (leaveLimitService.isCounted(data.type)) {
+      const requested = countLeaveDays(data.startDate, data.endDate)
+      const { remaining, limit } = quotaFor(me?.nim)
+      if (requested > remaining) {
+        throw new Error(`Pengajuan ${requested} hari kerja melebihi sisa jatah izin (${remaining} dari ${limit} hari).`)
+      }
+    }
     requests = [{ ...data, id: ++seq, name: me.name, nim: me.nim, status: 'Menunggu', reason: '' }, ...requests]
     return simulate(null)
   },
@@ -42,6 +61,7 @@ export const leaveService = {
       type: 'leave',
       title: `Izin ${lower(status)}`,
       message: `Pengajuan izin ${lower(item.type)} ${item.name} ${lower(status)}.${reason ? ` Alasan: ${reason}` : ''}`,
+      recipients: [item.nim],
     })
     return simulate(null)
   },

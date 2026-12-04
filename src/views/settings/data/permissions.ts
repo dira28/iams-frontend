@@ -1,6 +1,7 @@
 export const permissionMenus = [
   { name: 'attendance', label: 'Absensi', actions: ['view'] },
   { name: 'users', label: 'Kelola User', actions: ['view', 'create', 'edit', 'delete'] },
+  { name: 'master_data', label: 'Master Data', actions: ['view', 'create', 'edit', 'delete'] },
   { name: 'approval_device', label: 'Approval Device', actions: ['view', 'approve', 'reject'] },
   { name: 'approval_leave', label: 'Approval Izin', actions: ['view', 'approve', 'reject'] },
   { name: 'report', label: 'Report', actions: ['view', 'approve', 'reject'] },
@@ -29,17 +30,23 @@ const build = (grant) =>
 const all = (skip = []) =>
   Object.fromEntries(permissionMenus.filter((m) => !skip.includes(m.name)).map((m) => [m.name, m.actions]))
 
+// Matriks permission kosong (untuk role baru)
+export const emptyMenus = () => build({})
+
+// isDefault: role yang otomatis diberikan ke pendaftar baru (hanya satu)
 export const defaultRoles = [
-  { role: 'SUPER_ADMIN', label: 'Super Admin', webAdmin: true, isSystem: true, menus: build(all()) },
-  { role: 'HR', label: 'HR', webAdmin: true, isSystem: true, menus: build(all(['settings'])) },
+  { role: 'SUPER_ADMIN', label: 'Super Admin', webAdmin: true, isSystem: true, isDefault: false, menus: build(all()) },
+  { role: 'HR', label: 'HR', webAdmin: true, isSystem: true, isDefault: false, menus: build(all(['settings'])) },
   {
     role: 'HR_ASSISTANT',
     label: 'HR Assistant',
     webAdmin: true,
     isSystem: true,
+    isDefault: false,
     menus: build({
       attendance: ['view'],
       users: ['view'],
+      master_data: ['view'],
       approval_device: ['view'],
       approval_leave: ['view'],
       report: ['view'],
@@ -47,5 +54,5 @@ export const defaultRoles = [
       notification: ['view'],
     }),
   },
-  { role: 'INTERNSHIP', label: 'Internship', webAdmin: false, isSystem: true, menus: build({}) },
+  { role: 'INTERNSHIP', label: 'Internship', webAdmin: false, isSystem: true, isDefault: true, menus: build({}) },
 ]

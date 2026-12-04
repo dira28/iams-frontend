@@ -9,6 +9,7 @@ import BaseSwitch from '../../../shared/components/ui/BaseSwitch.vue'
 import BaseCheckbox from '../../../shared/components/ui/BaseCheckbox.vue'
 import BasePagination from '../../../shared/components/ui/BasePagination.vue'
 import EmptyState from '../../../shared/components/ui/EmptyState.vue'
+import SoftDeleteNotice from '../../../shared/components/ui/SoftDeleteNotice.vue'
 import { faqService } from '../services/faqService'
 import { usePermission } from '../../settings/composables/usePermission'
 import { usePagination } from '../../../shared/composables/usePagination'
@@ -27,6 +28,21 @@ const showForm = ref(false)
 const editingId = ref(null)
 const form = reactive({ ...EMPTY_FORM })
 const errors = reactive({ question: '', answer: '' })
+
+// Dialog hapus
+const showDelete = ref(false)
+const deleting = ref<any>(null)
+const removing = ref(false)
+const deleteError = ref('')
+
+// Pesan sukses singkat
+const notice = ref('')
+let noticeTimer: any
+function flash(message: string) {
+  notice.value = message
+  clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => (notice.value = ''), 3500)
+}
 
 const { page, pageSize, total, start, paged } = usePagination(items)
 
@@ -49,17 +65,35 @@ async function save() {
 
   saving.value = true
   const data = { question: form.question.trim(), answer: form.answer.trim(), active: form.active }
-  if (editingId.value) await faqService.update(editingId.value, data)
+  const isEdit = !!editingId.value
+  if (isEdit) await faqService.update(editingId.value, data)
   else await faqService.create(data)
   saving.value = false
   showForm.value = false
+  flash(isEdit ? 'Perubahan FAQ disimpan' : 'FAQ ditambahkan')
   await load()
 }
 
-async function remove(faq) {
-  if (!confirm('Hapus FAQ ini?')) return
-  await faqService.remove(faq.id)
-  await load()
+function askRemove(faq) {
+  deleting.value = faq
+  deleteError.value = ''
+  showDelete.value = true
+}
+
+async function confirmRemove() {
+  if (!deleting.value) return
+  removing.value = true
+  deleteError.value = ''
+  try {
+    await faqService.remove(deleting.value.id)
+    showDelete.value = false
+    flash('FAQ dipindahkan ke Data Terhapus')
+    await load()
+  } catch (e) {
+    deleteError.value = e instanceof Error ? e.message : 'Gagal menghapus FAQ'
+  } finally {
+    removing.value = false
+  }
 }
 
 async function move(faq, dir) {
@@ -81,6 +115,8 @@ onMounted(load)
       <BaseButton @click="openForm()"><Plus class="h-4 w-4" /> Tambah FAQ</BaseButton>
     </template>
   </PageHeader>
+
+  <p v-if="notice" class="mb-4 rounded-xl bg-emerald-50 px-3.5 py-3 text-sm text-emerald-700">{{ notice }}</p>
 
   <EmptyState v-if="loading || !total" :loading="loading" text="Belum ada FAQ" />
 
@@ -108,7 +144,7 @@ onMounted(load)
               <button class="btn btn-ghost !min-h-9 !px-2" aria-label="Turun" :disabled="start + i === total - 1" @click="move(f, 1)"><ArrowDown class="h-4 w-4" /></button>
               <button class="btn btn-ghost !min-h-9 !px-2" aria-label="Edit" @click="openForm(f)"><Pencil class="h-4 w-4" /></button>
             </template>
-            <button v-if="canDelete" class="btn btn-ghost !min-h-9 !px-2 !text-rose-600" aria-label="Hapus" @click="remove(f)"><Trash2 class="h-4 w-4" /></button>
+            <button v-if="canDelete" class="btn btn-ghost !min-h-9 !px-2 !text-rose-600" aria-label="Hapus" @click="askRemove(f)"><Trash2 class="h-4 w-4" /></button>
           </div>
         </div>
       </li>
@@ -117,6 +153,7 @@ onMounted(load)
     <BasePagination v-model:page="page" v-model:page-size="pageSize" :total="total" class="mt-5" />
   </template>
 
+  <!-- Tambah / edit -->
   <BaseModal v-model="showForm" :title="editingId ? 'Edit FAQ' : 'Tambah FAQ'">
     <div class="space-y-4">
       <BaseInput v-model="form.question" label="Pertanyaan" :error="errors.question" />
@@ -130,6 +167,19 @@ onMounted(load)
     <template #footer>
       <BaseButton variant="secondary" @click="showForm = false">Batal</BaseButton>
       <BaseButton :loading="saving" @click="save">Simpan</BaseButton>
+    </template>
+  </BaseModal>
+
+  <!-- Hapus -->
+  <BaseModal v-model="showDelete" title="Hapus FAQ?">
+    <SoftDeleteNotice class="mb-3" />
+    <p class="text-sm text-slate-600">
+      FAQ <strong>{{ deleting?.question }}</strong> akan dihapus.
+    </p>
+    <p v-if="deleteError" class="mt-3 rounded-xl bg-rose-50 px-3.5 py-3 text-sm text-rose-700">{{ deleteError }}</p>
+    <template #footer>
+      <BaseButton variant="secondary" @click="showDelete = false">Batal</BaseButton>
+      <BaseButton variant="danger" :loading="removing" @click="confirmRemove">Hapus</BaseButton>
     </template>
   </BaseModal>
 </template>

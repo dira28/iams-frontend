@@ -11,6 +11,7 @@ import StatusBadge from '../../../shared/components/ui/StatusBadge.vue'
 import LeaveTypePicker from '../../leave/components/LeaveTypePicker.vue'
 import LeaveTypeBadge from '../../leave/components/LeaveTypeBadge.vue'
 import { leaveService } from '../../leave/services/leaveService'
+import LeaveQuotaCard from '../../leave/components/LeaveQuotaCard.vue'
 import { usePagination } from '../../../shared/composables/usePagination'
 import { formatDate } from '../../../shared/utils/format'
 
@@ -27,13 +28,14 @@ const TIPS = [
 ]
 
 const leaves = ref([])
+const quota = ref<any>(null)
 const loading = ref(true)
 const saving = ref(false)
 const success = ref('')
 
 const emptyForm = () => ({ type: 'Sakit', startDate: '', endDate: '', note: '', fileName: '' })
 const form = reactive(emptyForm())
-const errors = reactive({ startDate: '', endDate: '', note: '' })
+const errors = reactive({ startDate: '', endDate: '', note: '', quota: '' })
 
 const rows = computed(() =>
   leaves.value.map((l) => ({
@@ -60,14 +62,22 @@ function validate() {
 
 async function load() {
   leaves.value = await leaveService.getAll()
+  quota.value = await leaveService.getQuota()
   loading.value = false
 }
 
 async function submit() {
   success.value = ''
+  errors.quota = ''
   if (!validate()) return
   saving.value = true
-  await leaveService.create({ ...form })
+  try {
+    await leaveService.create({ ...form })
+  } catch (e) {
+    errors.quota = e instanceof Error ? e.message : 'Gagal mengirim pengajuan'
+    saving.value = false
+    return
+  }
   saving.value = false
   Object.assign(form, emptyForm())
   success.value = 'Pengajuan terkirim, menunggu persetujuan.'
@@ -82,6 +92,7 @@ onMounted(load)
 
   <BaseCard title="Ajukan Izin">
     <form class="space-y-6" @submit.prevent="submit">
+      <LeaveQuotaCard v-if="quota" :quota="quota" />
       <p v-if="success" class="rounded-xl bg-emerald-50 px-3.5 py-3 text-sm text-emerald-700">{{ success }}</p>
 
       <div class="grid gap-8 lg:grid-cols-2">
@@ -117,6 +128,8 @@ onMounted(load)
           </div>
         </div>
       </div>
+
+      <p v-if="errors.quota" class="rounded-xl bg-rose-50 px-3.5 py-3 text-sm text-rose-700">{{ errors.quota }}</p>
 
       <BaseButton type="submit" block :loading="saving"><Send class="h-4 w-4" /> Kirim Pengajuan</BaseButton>
     </form>

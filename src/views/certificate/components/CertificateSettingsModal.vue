@@ -4,6 +4,7 @@ import BaseButton from '../../../shared/components/ui/BaseButton.vue'
 import BaseInput from '../../../shared/components/ui/BaseInput.vue'
 import BaseModal from '../../../shared/components/ui/BaseModal.vue'
 import CertificateTemplatePicker from './CertificateTemplatePicker.vue'
+import ImageField from './ImageField.vue'
 import type { CertificateData, CertificateSettings } from '../types'
 
 const props = defineProps<{
@@ -16,17 +17,24 @@ const props = defineProps<{
 const open = defineModel<boolean>({ default: false })
 const emit = defineEmits<{ save: [settings: CertificateSettings, applyAll: boolean] }>()
 
-const form = reactive<CertificateSettings & { applyAll: boolean }>({
+const form = reactive({
   templateId: '',
   signerName: '',
   signerTitle: '',
+  signatureUrl: '',
+  stampUrl: '',
   applyAll: false,
 })
 const errors = reactive({ signerName: '', signerTitle: '' })
 
 watch(open, (isOpen) => {
   if (!isOpen) return
-  Object.assign(form, props.initial, { applyAll: false })
+  form.templateId = props.initial.templateId
+  form.signerName = props.initial.signerName
+  form.signerTitle = props.initial.signerTitle
+  form.signatureUrl = props.initial.signatureUrl ?? ''
+  form.stampUrl = props.initial.stampUrl ?? ''
+  form.applyAll = false
   Object.assign(errors, { signerName: '', signerTitle: '' })
 })
 
@@ -36,7 +44,13 @@ function submit() {
   if (errors.signerName || errors.signerTitle) return
   emit(
     'save',
-    { templateId: form.templateId, signerName: form.signerName.trim(), signerTitle: form.signerTitle.trim() },
+    {
+      templateId: form.templateId,
+      signerName: form.signerName.trim(),
+      signerTitle: form.signerTitle.trim(),
+      signatureUrl: form.signatureUrl || undefined,
+      stampUrl: form.stampUrl || undefined,
+    },
     form.applyAll,
   )
 }
@@ -49,13 +63,24 @@ function submit() {
         <label class="field-label">Template</label>
         <CertificateTemplatePicker
           v-model="form.templateId"
-          :preview="{ ...sample, signerName: form.signerName || initial.signerName, signerTitle: form.signerTitle || initial.signerTitle }"
+          :preview="{
+            ...sample,
+            signerName: form.signerName || initial.signerName,
+            signerTitle: form.signerTitle || initial.signerTitle,
+            signatureUrl: form.signatureUrl || undefined,
+            stampUrl: form.stampUrl || undefined,
+          }"
         />
       </div>
 
       <div class="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2">
         <BaseInput v-model="form.signerName" label="Nama penandatangan" :error="errors.signerName" />
         <BaseInput v-model="form.signerTitle" label="Jabatan" :error="errors.signerTitle" />
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 min-[560px]:grid-cols-2">
+        <ImageField v-model="form.signatureUrl" label="Tanda tangan" hint="PNG transparan paling baik, maks 1 MB" />
+        <ImageField v-model="form.stampUrl" label="Cap kantor" hint="PNG transparan paling baik, maks 1 MB" />
       </div>
 
       <label v-if="showApplyAll" class="flex items-start gap-2.5 text-sm text-slate-600">

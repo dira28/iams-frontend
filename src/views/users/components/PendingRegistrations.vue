@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { Check, X, GraduationCap, MapPin, Phone, CalendarDays, Smartphone } from 'lucide-vue-next'
-import BaseCard from '../../../shared/components/ui/BaseCard.vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { Check, X, ChevronDown, UserPlus } from 'lucide-vue-next'
 import BasePagination from '../../../shared/components/ui/BasePagination.vue'
+import DataTable from '../../../shared/components/ui/DataTable.vue'
 import ReasonModal from '../../../shared/components/ui/ReasonModal.vue'
-import StatusBadge from '../../../shared/components/ui/StatusBadge.vue'
 import { registrationService } from '../services/registrationService'
 import { deviceService } from '../../device/services/deviceService'
 import { usePermission } from '../../settings/composables/usePermission'
@@ -12,6 +11,26 @@ import { usePagination } from '../../../shared/composables/usePagination'
 import { useToast } from '../../../shared/composables/useToast'
 import { refreshBadges } from '../../notification/composables/useMenuBadges'
 import { formatDateTime } from '../../../shared/utils/datetime'
+
+const COLUMNS = [
+  { key: 'name', label: 'Peserta' },
+  { key: 'school', label: 'Asal sekolah' },
+  { key: 'placement', label: 'Penempatan' },
+  { key: 'period', label: 'Periode' },
+  { key: 'device', label: 'Perangkat' },
+  { key: 'registeredAt', label: 'Mendaftar' },
+  { key: 'actions', label: 'Aksi' },
+]
+
+// Kartu bisa disembunyikan; pilihan terakhir diingat (default: tersembunyi)
+const OPEN_KEY = 'iams_pending_open'
+const readOpen = () => {
+  try {
+    return localStorage.getItem(OPEN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 const { can } = usePermission()
 const toast = useToast()
@@ -23,8 +42,23 @@ const loaded = ref(false)
 const busy = ref(false)
 const rejecting = ref(null)
 const showReject = ref(false)
+const open = ref(readOpen())
+
+watch(open, (v) => {
+  try {
+    localStorage.setItem(OPEN_KEY, v ? '1' : '0')
+  } catch {}
+})
 
 const { page, pageSize, total, paged } = usePagination(items, { pageSize: 5 })
+
+const toRows = (list) =>
+  list.map((r) => ({
+    ...r,
+    id: r.username,
+    placement: `${r.branch} - ${r.position}`,
+    device: devices.value[r.nim]?.device ?? '-',
+  }))
 
 async function load() {
   items.value = await registrationService.getPending()
@@ -64,46 +98,57 @@ onMounted(load)
 </script>
 
 <template>
-  <BaseCard v-if="loaded && total" :title="`Pendaftaran Baru (${total})`" class="mb-6">
-    <div class="grid gap-3 md:grid-cols-2">
-      <article v-for="r in paged" :key="r.username" class="flex flex-col gap-3 rounded-2xl bg-slate-50 p-4">
-        <header class="flex items-center gap-3">
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700">
-            {{ r.name.charAt(0).toUpperCase() }}
+  <section v-if="loaded && total" class="card mb-6 overflow-hidden">
+    <button
+      type="button"
+      class="flex w-full items-center justify-between gap-3 p-4 text-left transition hover:bg-slate-50/70 sm:px-6"
+      :aria-expanded="open"
+      @click="open = !open"
+    >
+      <span class="flex min-w-0 items-center gap-3">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+          <UserPlus class="h-5 w-5" />
+        </span>
+        <span class="min-w-0">
+          <span class="flex items-center gap-2 font-semibold text-slate-800">
+            Pendaftaran Baru <span class="badge badge-warning">{{ total }}</span>
           </span>
-          <div class="min-w-0 flex-1">
-            <p class="truncate font-semibold text-slate-800">{{ r.name }}</p>
-            <p class="truncate text-xs text-slate-500">NIM {{ r.nim }} | @{{ r.username }}</p>
+          <span class="block truncate text-xs text-slate-500">
+            {{ open ? 'Klik untuk menyembunyikan' : 'Klik untuk menampilkan daftar pendaftar' }}
+          </span>
+        </span>
+      </span>
+      <ChevronDown class="h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200" :class="open && 'rotate-180'" />
+    </button>
+
+    <div v-show="open" class="border-t border-slate-100 p-4 sm:p-6">
+      <p v-if="canEdit" class="mb-4 text-xs text-slate-500">Persetujuan berlaku untuk akun dan perangkat yang dipakai mendaftar sekaligus.</p>
+
+      <DataTable :columns="COLUMNS" :rows="toRows(paged)">
+        <template #cell-name="{ row }">
+          <div class="flex items-center gap-3">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">
+              {{ row.name.charAt(0).toUpperCase() }}
+            </span>
+            <div class="min-w-0">
+              <p class="font-semibold text-slate-800">{{ row.name }}</p>
+              <p class="text-xs text-slate-500">NIM {{ row.nim }} | @{{ row.username }}</p>
+            </div>
           </div>
-          <StatusBadge :status="r.status" />
-        </header>
-
-        <dl class="grid gap-1.5 text-sm text-slate-600">
-          <div class="flex items-center gap-2"><GraduationCap class="h-4 w-4 shrink-0 text-slate-400" /> {{ r.school }}</div>
-          <div class="flex items-center gap-2"><MapPin class="h-4 w-4 shrink-0 text-slate-400" /> {{ r.branch }} - {{ r.position }}</div>
-          <div class="flex items-center gap-2"><Phone class="h-4 w-4 shrink-0 text-slate-400" /> {{ r.phone ?? '-' }}</div>
-          <div class="flex items-center gap-2"><CalendarDays class="h-4 w-4 shrink-0 text-slate-400" /> {{ r.period }}</div>
-          <div class="flex items-center gap-2">
-            <Smartphone class="h-4 w-4 shrink-0 text-slate-400" />
-            <span v-if="devices[r.nim]">{{ devices[r.nim].device }}</span>
-            <span v-else class="text-slate-400">Perangkat tidak tercatat</span>
-          </div>
-        </dl>
-
-        <p class="text-xs text-slate-400">Mendaftar {{ r.registeredAt ? formatDateTime(r.registeredAt) : '-' }}</p>
-
-        <template v-if="canEdit">
-          <p class="text-xs text-slate-500">Persetujuan berlaku untuk akun dan perangkat ini sekaligus.</p>
-          <footer class="flex gap-2">
-            <button class="btn btn-primary btn-sm flex-1" :disabled="busy" @click="approve(r)"><Check class="h-4 w-4" /> Setujui</button>
-            <button class="btn btn-danger btn-sm flex-1" :disabled="busy" @click="askReject(r)"><X class="h-4 w-4" /> Tolak</button>
-          </footer>
         </template>
-      </article>
-    </div>
+        <template #cell-registeredAt="{ value }">{{ value ? formatDateTime(value) : '-' }}</template>
+        <template #cell-actions="{ row }">
+          <span v-if="canEdit" class="inline-flex gap-2">
+            <button class="btn btn-primary btn-sm" :disabled="busy" @click="approve(row)"><Check class="h-4 w-4" /> Setujui</button>
+            <button class="btn btn-danger btn-sm" :disabled="busy" @click="askReject(row)"><X class="h-4 w-4" /> Tolak</button>
+          </span>
+          <span v-else class="text-slate-300">-</span>
+        </template>
+      </DataTable>
 
-    <BasePagination v-model:page="page" v-model:page-size="pageSize" :total="total" class="mt-5" />
-  </BaseCard>
+      <BasePagination v-model:page="page" v-model:page-size="pageSize" :total="total" class="mt-4" />
+    </div>
+  </section>
 
   <ReasonModal v-model="showReject" title="Tolak pendaftaran" label="Alasan penolakan" :loading="busy" @confirm="confirmReject" />
 </template>

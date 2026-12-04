@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Lock, Save, RotateCcw } from 'lucide-vue-next'
+import { Lock, Save, RotateCcw, Plus } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'
 import BaseCard from '../../../shared/components/ui/BaseCard.vue'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
 import RoleCard from '../components/RoleCard.vue'
 import ToggleRow from '../components/ToggleRow.vue'
 import PermissionMatrix from '../components/PermissionMatrix.vue'
+import AddRoleModal from '../components/AddRoleModal.vue'
 import { useAuthStore } from '../../auth/store/auth'
 import { usePermission } from '../composables/usePermission'
 import { roleMeta } from '../data/roleMeta'
@@ -14,15 +15,18 @@ import { roleMeta } from '../data/roleMeta'
 const clone = (v) => JSON.parse(JSON.stringify(v))
 
 const auth = useAuthStore()
-const { roles, canEditRole, saveRole } = usePermission()
+const { roles, defaultRole, can, canEditRole, saveRole } = usePermission()
 
 const roleKey = ref('HR')
 const draft = ref(null)
 const saved = ref(false)
+const saveError = ref('')
+const showAdd = ref(false)
 
 const current = computed(() => roles.value.find((r) => r.role === roleKey.value))
 const meta = computed(() => roleMeta[roleKey.value] ?? roleMeta.default)
 const isSuperAdmin = computed(() => auth.user?.role === 'SUPER_ADMIN')
+const canAdd = computed(() => can('settings', 'edit'))
 const editable = computed(() => canEditRole(roleKey.value))
 const systemEditable = computed(() => editable.value && isSuperAdmin.value)
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(current.value))
@@ -35,21 +39,46 @@ const lockReason = computed(() => {
   return 'Kamu tidak punya izin untuk mengubah role.'
 })
 
+const webAdminHint = computed(() =>
+  draft.value.isDefault ? 'Role default tidak boleh punya akses Web Admin' : 'Boleh membuka Internship System',
+)
+
+const defaultHint = computed(() => {
+  if (current.value?.isDefault) return 'Role ini otomatis diberikan ke pendaftar baru. Untuk menggantinya, jadikan role lain sebagai default.'
+  if (draft.value.webAdmin) return 'Role dengan akses Web Admin tidak bisa dijadikan default'
+  return `Otomatis diberikan ke akun yang baru mendaftar${defaultRole.value ? `, menggantikan ${defaultRole.value.label}` : ''}`
+})
+
 function selectRole(key) {
   if (key === roleKey.value) return
   if (dirty.value && !confirm('Perubahan belum disimpan. Pindah role?')) return
   roleKey.value = key
 }
 
+function openAdd() {
+  if (dirty.value && !confirm('Perubahan belum disimpan. Lanjut tambah role?')) return
+  showAdd.value = true
+}
+
+function onCreated(role) {
+  roleKey.value = role.role // langsung buka role yang baru dibuat
+}
+
 function reset() {
   draft.value = clone(current.value)
   saved.value = false
+  saveError.value = ''
 }
 
 function save() {
   if (!editable.value) return
-  saveRole(draft.value)
-  saved.value = true
+  saveError.value = ''
+  try {
+    saveRole(draft.value)
+    saved.value = true
+  } catch (e) {
+    saveError.value = e.message
+  }
 }
 
 watch(roleKey, reset, { immediate: true })
@@ -57,7 +86,11 @@ watch(dirty, (isDirty) => isDirty && (saved.value = false))
 </script>
 
 <template>
-  <PageHeader title="Role & Permission" subtitle="Atur akses aplikasi dan menu untuk setiap role" />
+  <PageHeader title="Role & Permission" subtitle="Atur akses aplikasi dan menu untuk setiap role">
+    <template #actions>
+      <BaseButton v-if="canAdd" class="w-full sm:w-auto" @click="openAdd"><Plus class="h-4 w-4" /> Tambah Role</BaseButton>
+    </template>
+  </PageHeader>
 
   <div v-if="draft" class="grid gap-6 xl:grid-cols-[18rem_minmax(0,1fr)]">
     <aside>
@@ -76,11 +109,12 @@ watch(dirty, (isDirty) => isDirty && (saved.value = false))
           </span>
           <div class="min-w-0 flex-1">
             <h2 class="text-xl font-bold">{{ current.label }}</h2>
-            <p class="text-sm text-white/80">{{ meta.description }}</p>
+            <p class="text-sm text-white/80">{{ current.description || meta.description }}</p>
           </div>
           <div class="flex flex-wrap gap-2 text-xs font-semibold">
             <span class="rounded-full bg-white/15 px-3 py-1.5">{{ enabledMenus }}/{{ draft.menus.length }} menu aktif</span>
             <span v-if="draft.isSystem" class="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1.5"><Lock class="h-3 w-3" /> System</span>
+            <span v-if="draft.isDefault" class="rounded-full bg-white/15 px-3 py-1.5">Default</span>
           </div>
         </div>
       </div>
@@ -91,8 +125,22 @@ watch(dirty, (isDirty) => isDirty && (saved.value = false))
 
       <BaseCard title="Akses aplikasi">
         <div class="grid gap-3 md:grid-cols-2">
-          <ToggleRow v-model="draft.webAdmin" title="Web Admin" description="Boleh membuka Internship System" :disabled="!editable" />
-          <ToggleRow v-model="draft.isSystem" title="Is System" description="Role dikunci, hanya Super Admin yang bisa mengubah" :disabled="!systemEditable" />
+          <ToggleRow v-model="draft.webAdmin" title="Web Admin" :description="webAdminHint" :disabled="!editable || draft.isDefault" />
+          <!-- Is System dan Is Default hanya terlihat oleh Super Admin -->
+          <ToggleRow
+            v-if="isSuperAdmin"
+            v-model="draft.isSystem"
+            title="Is System"
+            description="Role dikunci, hanya Super Admin yang bisa mengubah"
+            :disabled="!systemEditable"
+          />
+          <ToggleRow
+            v-if="isSuperAdmin"
+            v-model="draft.isDefault"
+            title="Is Default"
+            :description="defaultHint"
+            :disabled="!systemEditable || draft.webAdmin || current.isDefault"
+          />
         </div>
       </BaseCard>
 
@@ -104,6 +152,8 @@ watch(dirty, (isDirty) => isDirty && (saved.value = false))
         <summary class="cursor-pointer text-sm font-semibold text-slate-700">Lihat struktur JSON</summary>
         <pre class="mt-3 max-h-96 overflow-auto rounded-xl bg-slate-900 p-4 text-xs text-slate-100">{{ JSON.stringify(draft, null, 2) }}</pre>
       </details>
+
+      <p v-if="saveError" class="rounded-xl bg-rose-50 px-3.5 py-3 text-sm text-rose-700">{{ saveError }}</p>
 
       <div
         v-if="editable"
@@ -117,4 +167,6 @@ watch(dirty, (isDirty) => isDirty && (saved.value = false))
       </div>
     </section>
   </div>
+
+  <AddRoleModal v-model="showAdd" :is-super-admin="isSuperAdmin" @created="onCreated" />
 </template>

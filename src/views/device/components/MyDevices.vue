@@ -7,7 +7,8 @@ import { useDevice } from '../composables/useDevice'
 import { formatDateTime } from '../../../shared/utils/datetime'
 
 // variant: 'desktop' (di bawah konten halaman) | 'mobile' (diberi padding sendiri)
-defineProps({ variant: { type: String, default: 'desktop' } })
+// bare: tanpa kartu pembungkus, untuk dipasang di dalam panel lain (mis. accordion Profil)
+defineProps({ variant: { type: String, default: 'desktop' }, bare: Boolean })
 
 const { myDevices, loaded, maxDevices, used, limitReached, thisDeviceId, refresh } = useDevice()
 
@@ -18,14 +19,14 @@ onMounted(refresh)
 </script>
 
 <template>
-  <div :class="variant === 'mobile' ? 'px-4 pb-6' : 'mt-6'">
-    <BaseCard title="Perangkat Saya">
+  <div :class="bare ? '' : variant === 'mobile' ? 'px-4 pb-6' : 'mt-6'">
+    <component :is="bare ? 'div' : BaseCard" v-bind="bare ? {} : { title: 'Perangkat Saya' }">
       <div class="mb-4">
         <div class="flex items-center justify-between text-sm">
           <span class="text-slate-600">Perangkat terdaftar</span>
           <span class="font-semibold text-slate-800">{{ used }} dari {{ maxDevices }}</span>
         </div>
-        <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+        <div class="mt-2 h-2 overflow-hidden rounded-full" :class="bare ? 'bg-slate-200' : 'bg-slate-100'">
           <div
             class="h-full rounded-full transition-all"
             :class="limitReached ? 'bg-amber-500' : 'bg-brand-600'"
@@ -38,7 +39,12 @@ onMounted(refresh)
       <p v-else-if="!myDevices.length" class="py-6 text-center text-sm text-slate-500">Belum ada perangkat terdaftar</p>
 
       <ul v-else class="space-y-2.5">
-        <li v-for="d in myDevices" :key="d.id" class="flex items-start gap-3 rounded-xl bg-slate-50 p-3.5">
+        <li
+          v-for="d in myDevices"
+          :key="d.id"
+          class="flex items-start gap-3 rounded-xl p-3.5"
+          :class="bare ? 'bg-white ring-1 ring-slate-100' : 'bg-slate-50'"
+        >
           <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-500 ring-1 ring-slate-200">
             <component :is="iconFor(d.os)" class="h-5 w-5" />
           </span>
@@ -54,7 +60,7 @@ onMounted(refresh)
         </li>
       </ul>
 
-      <p class="mt-4 rounded-xl bg-slate-50 p-3 text-xs text-slate-500">
+      <p class="mt-4 rounded-xl p-3 text-xs text-slate-500" :class="bare ? 'bg-white ring-1 ring-slate-100' : 'bg-slate-50'">
         <template v-if="limitReached">
           Batas perangkat tercapai. Hubungi HR untuk menambah batas atau mengganti perangkat.
         </template>
@@ -62,6 +68,6 @@ onMounted(refresh)
           Mau menambah perangkat? Buka IAMS dari perangkat lain, masuk dengan akun ini, lalu ajukan perangkat di halaman Absen. Pengajuan akan diperiksa HR.
         </template>
       </p>
-    </BaseCard>
+    </component>
   </div>
 </template>

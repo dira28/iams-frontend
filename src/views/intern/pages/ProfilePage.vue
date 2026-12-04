@@ -1,31 +1,19 @@
 <script setup lang="ts">
-import MyDevices from '../../device/components/MyDevices.vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { LogOut } from 'lucide-vue-next'
 import PageHeader from '../../../shared/components/ui/PageHeader.vue'
 import BaseCard from '../../../shared/components/ui/BaseCard.vue'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
-import { useAuthStore } from '../../auth/store/auth'
+import AccordionList from '../../../shared/components/ui/AccordionList.vue'
+import MyDevices from '../../device/components/MyDevices.vue'
+import MyCertificate from '../../certificate/components/MyCertificate.vue'
+import { useProfileSections } from '../composables/useProfileSections'
 
-const auth = useAuthStore()
 const router = useRouter()
+const { auth, personal, internship, items, open } = useProfileSections()
 
 const initial = computed(() => auth.user?.name?.charAt(0).toUpperCase() ?? '?')
-
-const details = computed(() => {
-  const u = auth.user ?? {}
-  return [
-    { label: 'Nama', value: u.name },
-    { label: 'NIM', value: u.nim },
-    { label: 'Posisi', value: u.position },
-    { label: 'Asal Sekolah', value: u.school },
-    { label: 'Perusahaan', value: u.company },
-    { label: 'Cabang', value: u.branch },
-    { label: 'Lokasi', value: u.location },
-    { label: 'Periode Magang', value: u.period },
-  ]
-})
 
 function logout() {
   auth.logout()
@@ -34,10 +22,10 @@ function logout() {
 </script>
 
 <template>
-  <PageHeader title="Profil Saya" subtitle="Data dirimu selama periode magang" />
+  <PageHeader title="Profil Saya" subtitle="Data diri, biodata magang, sertifikat, dan perangkatmu" />
 
   <div class="grid gap-6 lg:grid-cols-3">
-    <BaseCard>
+    <BaseCard class="self-start">
       <div class="flex flex-col items-center text-center">
         <div class="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-brand-600 to-brand-500 text-4xl font-bold text-white shadow-card">
           {{ initial }}
@@ -52,14 +40,29 @@ function logout() {
       </div>
     </BaseCard>
 
-    <BaseCard title="Informasi Magang" class="lg:col-span-2">
-      <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-        <div v-for="d in details" :key="d.label">
-          <dt class="text-xs text-slate-500">{{ d.label }}</dt>
-          <dd class="mt-0.5 text-sm font-medium text-slate-800">{{ d.value || '-' }}</dd>
-        </div>
-      </dl>
-    </BaseCard>
+    <div class="lg:col-span-2">
+      <AccordionList v-model="open" :items="items">
+        <template #item-personal>
+          <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            <div v-for="d in personal" :key="d.label">
+              <dt class="text-xs text-slate-500">{{ d.label }}</dt>
+              <dd class="mt-0.5 text-sm font-medium text-slate-800">{{ d.value || '-' }}</dd>
+            </div>
+          </dl>
+        </template>
+
+        <template #item-internship>
+          <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            <div v-for="d in internship" :key="d.label">
+              <dt class="text-xs text-slate-500">{{ d.label }}</dt>
+              <dd class="mt-0.5 text-sm font-medium text-slate-800">{{ d.value || '-' }}</dd>
+            </div>
+          </dl>
+        </template>
+
+        <template #item-certificate><MyCertificate /></template>
+        <template #item-devices><MyDevices bare /></template>
+      </AccordionList>
+    </div>
   </div>
-  <MyDevices variant="desktop" />
 </template>

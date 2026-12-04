@@ -11,8 +11,10 @@ import StatusBadge from '../../../shared/components/ui/StatusBadge.vue'
 import BasePagination from '../../../shared/components/ui/BasePagination.vue'
 import { usePagination } from '../../../shared/composables/usePagination'
 import PendingRegistrations from '../components/PendingRegistrations.vue'
+import SoftDeleteNotice from '../../../shared/components/ui/SoftDeleteNotice.vue'
+import { usePermission } from '../../settings/composables/usePermission'
 import { userService } from '../services/userService'
-import { roleLabels } from '../../auth/data/roles'
+import { getDefaultRole, roleLabels } from '../../auth/data/roles'
 
 const columns = [
   { key: 'name', label: 'Nama' },
@@ -28,6 +30,15 @@ const roleBadge = {
   INTERNSHIP: 'badge-neutral',
 }
 
+const { roles, can, canCopyRole } = usePermission()
+const canCreate = computed(() => can('users', 'create'))
+const canEdit = computed(() => can('users', 'edit'))
+const canDelete = computed(() => can('users', 'delete'))
+
+// Role yang boleh diberikan: tidak melebihi akses sendiri (Super Admin hanya bisa diberikan Super Admin)
+const assignableRoles = computed(() => roles.value.filter((r) => canCopyRole(r)))
+const canAssign = (roleKey: string) => assignableRoles.value.some((r) => r.role === roleKey)
+
 const rows = ref([])
 const loading = ref(true)
 const saving = ref(false)
@@ -40,9 +51,9 @@ const showDelete = ref(false)
 const deleteTarget = ref(null)
 const editingId = ref(null)
 
-const emptyForm = () => ({ name: '', username: '', password: '', role: 'INTERNSHIP', status: 'Aktif' })
+const emptyForm = () => ({ name: '', username: '', password: '', role: getDefaultRole(), status: 'Aktif' })
 const form = reactive(emptyForm())
-const errors = reactive({ name: '', username: '', password: '' })
+const errors = reactive({ name: '', username: '', password: '', role: '' })
 
 const filtered = computed(() => {
   const q = search.value.toLowerCase()
@@ -63,12 +74,14 @@ async function load() {
 }
 
 function resetErrors() {
+  errors.role = ''
   errors.name = ''
   errors.username = ''
   errors.password = ''
 }
 
 function openCreate() {
+  if (!canCreate.value) return
   editingId.value = null
   Object.assign(form, emptyForm())
   resetErrors()
@@ -76,6 +89,7 @@ function openCreate() {
 }
 
 function openEdit(row) {
+  if (!canEdit.value || !canAssign(row.role)) return
   editingId.value = row.id
   Object.assign(form, { name: row.name, username: row.username, password: '', role: row.role, status: row.status })
   resetErrors()
@@ -86,7 +100,8 @@ function validate() {
   errors.name = form.name.trim() ? '' : 'Nama wajib diisi'
   errors.username = /^[a-z0-9._-]{3,}$/i.test(form.username) ? '' : 'Minimal 3 karakter, tanpa spasi'
   errors.password = editingId.value || form.password.length >= 6 ? '' : 'Password minimal 6 karakter'
-  return !errors.name && !errors.username && !errors.password
+  errors.role = canAssign(form.role) ? '' : 'Kamu tidak bisa memberikan role ini'
+  return !errors.name && !errors.username && !errors.password && !errors.role
 }
 
 async function save() {
@@ -101,6 +116,7 @@ async function save() {
 }
 
 function askDelete(row) {
+  if (!canDelete.value || !canAssign(row.role)) return
   deleteTarget.value = row
   showDelete.value = true
 }
@@ -117,7 +133,7 @@ onMounted(load)
 <template>
   <PageHeader title="Kelola User" subtitle="Atur akun pengguna dan hak akses">
     <template #actions>
-      <BaseButton class="w-full sm:w-auto" @click="openCreate">
+      <BaseButton v-if="canCreate" class="w-full sm:w-auto" @click="openCreate">
         <Plus class="h-4 w-4" /> Tambah User
       </BaseButton>
     </template>
@@ -147,15 +163,15 @@ onMounted(load)
         </span>
       </template>
       <template #cell-role="{ value }">
-        <span class="badge" :class="roleBadge[value]">{{ roleLabels[value] }}</span>
+        <span class="badge" :class="roleBadge[value] ?? 'badge-neutral'">{{ roleLabels[value] }}</span>
       </template>
       <template #cell-status="{ value }"><StatusBadge :status="value" /></template>
       <template #cell-actions="{ row }">
         <span class="inline-flex gap-1">
-          <BaseButton variant="ghost" size="sm" @click="openEdit(row)">
+          <BaseButton v-if="canEdit" variant="ghost" size="sm" :disabled="!canAssign(row.role)" @click="openEdit(row)">
             <Pencil class="h-4 w-4" /> Edit
           </BaseButton>
-          <BaseButton variant="ghost" size="sm" class="!text-rose-600" @click="askDelete(row)">
+          <BaseButton v-if="canDelete" variant="ghost" size="sm" class="!text-rose-600" :disabled="!canAssign(row.role)" @click="askDelete(row)">
             <Trash2 class="h-4 w-4" /> Hapus
           </BaseButton>
         </span>
@@ -179,8 +195,8 @@ onMounted(load)
         :error="errors.password"
       />
       <div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-        <BaseInput v-model="form.role" label="Role" as="select">
-          <option v-for="(label, key) in roleLabels" :key="key" :value="key">{{ label }}</option>
+        <BaseInput v-model="form.role" label="Role" as="select" :error="errors.role">
+          <option v-for="r in assignableRoles" :key="r.role" :value="r.role">{{ r.label }}</option>
         </BaseInput>
         <BaseInput v-model="form.status" label="Status" as="select">
           <option>Aktif</option>
@@ -196,6 +212,7 @@ onMounted(load)
 
   <!-- Modal konfirmasi hapus -->
   <BaseModal v-model="showDelete" title="Hapus user?">
+    <SoftDeleteNotice class="mb-3" />
     <p class="text-sm text-slate-600">
       Akun <strong>{{ deleteTarget?.name }}</strong> akan dihapus.
     </p>

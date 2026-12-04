@@ -4,7 +4,7 @@ import { deviceService } from '../../device/services/deviceService'
 import { notificationService } from '../../notification/services/notificationService'
 
 export const registrationService = {
-  getPending: () => simulate(authService.listAccounts({ role: 'INTERNSHIP', status: 'Menunggu' })),
+  getPending: () => simulate(authService.listAccounts({ status: 'Menunggu' })),
 
   // Satu persetujuan berlaku untuk akun dan perangkat yang dipakai mendaftar
   approve(username) {

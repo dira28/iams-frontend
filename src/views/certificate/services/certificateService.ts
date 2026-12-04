@@ -36,6 +36,8 @@ function build(a: AccountLike): InternCertificate {
     templateId: s.templateId,
     signerName: s.signerName,
     signerTitle: s.signerTitle,
+    signatureUrl: s.signatureUrl,
+    stampUrl: s.stampUrl,
     periodLabel: period ? formatPeriod(period) : '-',
     startDate: period ? toKey(period.start) : null,
     endDate: period ? toKey(period.end) : null,
@@ -45,7 +47,7 @@ function build(a: AccountLike): InternCertificate {
 }
 
 function approvedInterns(): InternCertificate[] {
-  const accounts = authService.listAccounts({ role: 'INTERNSHIP', status: 'Disetujui' }) as unknown as AccountLike[]
+  const accounts = authService.listInterns({ status: 'Disetujui' }) as unknown as AccountLike[]
   return accounts.map(build).sort((a, b) => a.name.localeCompare(b.name, 'id'))
 }
 

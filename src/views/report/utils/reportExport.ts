@@ -1,5 +1,6 @@
 import { exportToExcel } from '../../../shared/utils/exportExcel'
 import { formatDateLong, toISODate } from '../../../shared/utils/format'
+import { formatNumericDate } from '../../../shared/utils/dateNumeric'
 
 const STATUS_STYLE = {
   Disetujui: { color: '047857', fill: 'D1FAE5', bold: true },
@@ -22,15 +23,18 @@ const columns = [
   { header: 'Status', width: 14, align: 'center', value: (r) => r.status, style: (v) => STATUS_STYLE[v] },
 ]
 
-const monthLabel = (m) =>
-  new Date(`${m}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+type Filters = { search?: string; dateFrom?: string; dateTo?: string; status?: string }
 
-function describeFilters({ search, month, status }: { search?: string; month?: string; status?: string } = {}) {
-  const active = [search && `Peserta: ${search}`, month && `Bulan: ${monthLabel(month)}`, status && `Status: ${status}`]
+function describeFilters({ search, dateFrom, dateTo, status }: Filters = {}): string {
+  const period =
+    dateFrom || dateTo
+      ? `Tanggal: ${dateFrom ? formatNumericDate(dateFrom) : '...'} - ${dateTo ? formatNumericDate(dateTo) : '...'}`
+      : ''
+  const active = [search && `Peserta: ${search}`, period, status && `Status: ${status}`]
   return active.filter(Boolean).join('  |  ') || 'Semua data'
 }
 
-export function exportReports(rows, filters) {
+export function exportReports(rows, filters: Filters = {}) {
   const count = (s) => rows.filter((r) => r.status === s).length
   const now = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })
 

@@ -10,16 +10,18 @@ import BasePagination from '../../../../shared/components/ui/BasePagination.vue'
 import EmptyState from '../../../../shared/components/ui/EmptyState.vue'
 import StatusBadge from '../../../../shared/components/ui/StatusBadge.vue'
 import { leaveService } from '../../../leave/services/leaveService'
+import LeaveQuotaCard from '../../../leave/components/LeaveQuotaCard.vue'
 import { usePagination } from '../../../../shared/composables/usePagination'
 import { formatDate } from '../../../../shared/utils/format'
 
 const leaves = ref([])
+const quota = ref<any>(null)
 const saving = ref(false)
 const success = ref('')
 
 const emptyForm = () => ({ type: 'Sakit', startDate: '', endDate: '', note: '', fileName: '' })
 const form = reactive(emptyForm())
-const errors = reactive({ startDate: '', endDate: '', note: '' })
+const errors = reactive({ startDate: '', endDate: '', note: '', quota: '' })
 
 const { page, pageSize, total, paged } = usePagination(leaves, { pageSize: 5 })
 
@@ -43,13 +45,21 @@ function validate() {
 
 async function load() {
   leaves.value = await leaveService.getAll()
+  quota.value = await leaveService.getQuota()
 }
 
 async function submit() {
   success.value = ''
+  errors.quota = ''
   if (!validate()) return
   saving.value = true
-  await leaveService.create({ ...form })
+  try {
+    await leaveService.create({ ...form })
+  } catch (e) {
+    errors.quota = e instanceof Error ? e.message : 'Gagal mengirim pengajuan'
+    saving.value = false
+    return
+  }
   saving.value = false
   Object.assign(form, emptyForm())
   success.value = 'Pengajuan terkirim, menunggu persetujuan.'
@@ -64,6 +74,7 @@ onMounted(load)
 
   <div class="px-4 pb-6">
     <form class="m-card relative -mt-5 space-y-5 p-4" @submit.prevent="submit">
+      <LeaveQuotaCard v-if="quota" :quota="quota" />
       <p v-if="success" class="rounded-xl bg-emerald-50 px-3.5 py-3 text-sm text-emerald-700">{{ success }}</p>
 
       <div>
@@ -90,6 +101,8 @@ onMounted(load)
           <input type="file" accept=".pdf,image/*" class="hidden" @change="onFile" />
         </label>
       </div>
+
+      <p v-if="errors.quota" class="rounded-xl bg-rose-50 px-3.5 py-3 text-sm text-rose-700">{{ errors.quota }}</p>
 
       <BaseButton type="submit" block :loading="saving"><Send class="h-4 w-4" /> Kirim Pengajuan</BaseButton>
     </form>
